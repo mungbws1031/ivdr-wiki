@@ -227,11 +227,6 @@ export function OverviewPage() {
           <p className="text-text-muted" style={{ fontSize: "var(--t-base)", maxWidth: 760 }}>
             {spec.identity.productName ? <b className="text-text">{spec.identity.productName}</b> : "입력한 제품"}의 제품 정보로 만든 결과예요. 제품 정보를 고치면 이 화면과 모든 문서가 바로 바뀌어요. 카드를 누르면 자세히 볼 수 있어요.
           </p>
-          {filled > 0 && (
-            <Link to="/auto/factory" className="inline-flex items-center gap-1.5 self-start rounded-[var(--r-md)] font-bold" style={{ fontSize: "var(--t-sm)", padding: "8px 16px", minHeight: 40, background: "var(--text)", color: "var(--bg)" }}>
-              <Building2 size={16} aria-hidden /> 문서 공장 건물로 보기 · 진행률 <ArrowRight size={15} aria-hidden />
-            </Link>
-          )}
         </header>
 
         {filled === 0 ? (
@@ -364,6 +359,11 @@ export function OverviewPage() {
                 ))}
               </ul>
             </section>
+
+            {/* 공장 건물 보기는 보조 링크로 — 맨 위는 "지금 할 일" */}
+            <Link to="/auto/factory" className="inline-flex items-center gap-1.5 self-start rounded-[var(--r-md)] font-semibold" style={{ fontSize: "var(--t-sm)", padding: "8px 16px", minHeight: 40, border: "1px solid var(--border-strong)", color: "var(--text)" }}>
+              <Building2 size={16} aria-hidden /> 문서 공장 건물로 진행률 보기 <ArrowRight size={15} aria-hidden />
+            </Link>
           </div>
         )}
       </main>
