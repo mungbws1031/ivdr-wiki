@@ -5,7 +5,7 @@ import { fieldByPath } from "../../data/spec/fields";
 import { getAt, setAt } from "../../data/spec/validate";
 import { getSpec, replaceSpec, setSpecField, useSpec } from "../../hooks/useSpecStore";
 import { confirmEstimated, getConcept, saveConcept } from "../../hooks/useConceptStore";
-import { applyConcept, openQuestions, parseConcept, presetHits, reapplyConcept, type ConceptConflict } from "../../lib/concept";
+import { applyConcept, estimateNote, openQuestions, parseConcept, presetHits, reapplyConcept, type ConceptConflict } from "../../lib/concept";
 
 const EXAMPLES = ["집에서 쓰는 소변 LH 배란 스틱, 기기 없이 판매, 유럽·한국 출시", "집에서 쓰는 소변 호르몬 측정기, 스마트폰 연동", "병원 검사실에 들어가는 대형 진단 장비"];
 
@@ -131,7 +131,9 @@ export function ConceptBox() {
             )}
             {concept.estimated.filter((p) => !isFlag(p)).map((p) => (
               <li key={p} className="inline-flex items-center rounded-full" style={{ gap: 6, padding: "0 0 0 12px", minHeight: 40, fontSize: "var(--t-xs)", background: "color-mix(in srgb, #C9A227 14%, var(--bg))", border: "1px solid #C9A227" }}>
-                <a href={`#field-${p}`} className="inline-flex items-center text-text" style={{ minHeight: 40 }}><b>{fieldByPath(p)?.label ?? p}</b>: {showValue(p, getAt(spec, p))}</a>
+                <a href={`#field-${p}`} className="inline-flex items-center flex-wrap text-text" style={{ minHeight: 40 }}><b>{fieldByPath(p)?.label ?? p}</b>: {showValue(p, getAt(spec, p))}
+                  {estimateNote(p, spec.analyte.preset) && <span className="block w-full font-semibold" style={{ fontSize: 11, color: "var(--warning)" }}>{estimateNote(p, spec.analyte.preset)}</span>}
+                </a>
                 <button type="button" onClick={() => confirmEstimated([p])} aria-label={`${fieldByPath(p)?.label ?? p} 확인`} className="inline-grid place-items-center rounded-full" style={{ width: 40, height: 40, color: "var(--success)" }}>
                   <Check size={12} aria-hidden />
                 </button>

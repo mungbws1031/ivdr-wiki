@@ -75,6 +75,15 @@ const ANALYTE_NAME: Record<string, string> = {
   other: "난포자극호르몬(FSH) — 확인 필요",
   LH: "황체형성호르몬(LH)", hCG: "인간 융모성 생식선 자극호르몬(hCG)", glucose: "혈중 포도당(혈당)", cholesterol: "총 콜레스테롤", "urine-cells": "소변 적혈구·백혈구·아질산(세균)",
 };
+/**
+ * 앱이 추정한 문구에 붙이는 화면 안내 (문서 본문 값에는 넣지 않는다).
+ * FSH(other)의 "결과로 내리는 판단"은 진단처럼 읽힐 수 있어 사람이 확정해야 한다.
+ */
+export function estimateNote(path: string, preset: string | null): string | null {
+  if (path === "intendedPurpose.clinicalDecision" && preset === "other") return "앱이 추정한 문구 — 안전·광고 문구는 RA 담당자가 확정";
+  return null;
+}
+
 const DECISION: Record<string, string> = {
   other: "폐경 이행기(갱년기) 여부 확인 보조",
   LH: "배란 시기 예측 (가임기 확인)", hCG: "임신 여부 확인", glucose: "혈당 관리 (식사·약물 조절 판단 보조)",

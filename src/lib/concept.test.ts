@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySpec, exampleSpec } from "../data/spec/validate";
-import { applyConcept, classInputsEstimated, openQuestions, parseConcept, presetHits, reapplyConcept, RULE1TO3_PATHS } from "./concept";
+import { applyConcept, classInputsEstimated, estimateNote, openQuestions, parseConcept, presetHits, reapplyConcept, RULE1TO3_PATHS } from "./concept";
 
 const val = (text: string, path: string) => parseConcept(text).find((h) => h.path === path)?.value;
 
@@ -110,5 +110,13 @@ describe("분류 질문(Rule 1~3) 추정 채움", () => {
     expect(classInputsEstimated(["rule1to3Flags.bloodGrouping"])).toBe(true);
     expect(classInputsEstimated(["user"])).toBe(true);
     expect(classInputsEstimated(["formFactor", "specimen"])).toBe(false);
+  });
+});
+
+describe("추정 문구 안내 (11-4)", () => {
+  it("FSH(other)의 결과로 내리는 판단에만 RA 확정 안내", () => {
+    expect(estimateNote("intendedPurpose.clinicalDecision", "other")).toMatch(/RA 담당자가 확정/);
+    expect(estimateNote("intendedPurpose.clinicalDecision", "LH")).toBeNull();
+    expect(estimateNote("analyte.name", "other")).toBeNull();
   });
 });
