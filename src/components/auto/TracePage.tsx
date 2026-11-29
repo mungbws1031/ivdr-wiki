@@ -53,11 +53,11 @@ function EditLinks({ row, all }: { row: TraceRow; all: TraceVfy[] }) {
         {row.vfy.map((v) => (
           <span key={v.id} className="inline-flex items-center" style={{ gap: 4 }}>
             {vfyChip(v)}<span className="text-text-muted" style={{ fontSize: 11 }}>{v.title}</span>
-            <button type="button" onClick={() => remove(v.id)} aria-label={`${v.id} 연결 빼기`} className="inline-grid place-items-center rounded" style={{ width: 32, height: 32, color: "var(--text-subtle)" }}><Trash2 size={14} aria-hidden /></button>
+            <button type="button" onClick={() => remove(v.id)} aria-label={`${v.id} 연결 빼기`} className="inline-grid place-items-center rounded" style={{ width: 40, height: 40, color: "var(--text-subtle)" }}><Trash2 size={14} aria-hidden /></button>
           </span>
         ))}
         {row.removed.map((vid) => (
-          <button key={vid} type="button" onClick={() => restore(vid)} className="rounded-full" style={{ fontSize: 11, padding: "4px 10px", minHeight: 32, border: "1px dashed var(--border-strong)", color: "var(--text-muted)" }}>뺀 연결 되돌리기: {vid}</button>
+          <button key={vid} type="button" onClick={() => restore(vid)} className="rounded-full" style={{ fontSize: 11, padding: "4px 10px", minHeight: 40, border: "1px dashed var(--border-strong)", color: "var(--text-muted)" }}>뺀 연결 되돌리기: {vid}</button>
         ))}
       </div>
       <div className="flex flex-wrap items-center" style={{ gap: 6 }}>
@@ -148,8 +148,8 @@ export function TracePage() {
                   <li key={i} className="flex items-center" style={{ gap: 8, fontSize: "var(--t-sm)" }}>
                     {chip(LEVEL[g.level].label, LEVEL[g.level].fg, LEVEL[g.level].bg)}
                     {g.fix.kind === "trace"
-                      ? <a href={gapLink(g)} onClick={(e) => { e.preventDefault(); setOpen(g.ref); document.getElementById(`row-${g.ref}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="text-text underline decoration-dotted" style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}>{g.text}</a>
-                      : <Link to={gapLink(g)} className="text-text underline decoration-dotted" style={{ minHeight: 32, display: "inline-flex", alignItems: "center" }}>{g.text}</Link>}
+                      ? <a href={gapLink(g)} onClick={(e) => { e.preventDefault(); setOpen(g.ref); document.getElementById(`row-${g.ref}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className="text-text underline decoration-dotted" style={{ minHeight: 40, display: "inline-flex", alignItems: "center" }}>{g.text}</a>
+                      : <Link to={gapLink(g)} className="text-text underline decoration-dotted" style={{ minHeight: 40, display: "inline-flex", alignItems: "center" }}>{g.text}</Link>}
                   </li>
                 ))}
               </ul>
@@ -178,19 +178,19 @@ export function TracePage() {
                       <Fragment key={r.req.id}>
                         <tr id={`row-${r.req.id}`} style={{ borderBottom: open === r.req.id ? "none" : "1px solid var(--border)", verticalAlign: "top", scrollMarginTop: 80 }}>
                           <td style={{ padding: 8, whiteSpace: "nowrap" }}>
-                            <button type="button" onClick={() => setOpen(open === r.req.id ? null : r.req.id)} aria-expanded={open === r.req.id} className="font-bold text-text underline decoration-dotted" style={{ fontFamily: "ui-monospace, monospace", fontSize: 12, minHeight: 32 }}>{r.req.id}</button>
+                            <button type="button" onClick={() => setOpen(open === r.req.id ? null : r.req.id)} aria-expanded={open === r.req.id} className="font-bold text-text underline decoration-dotted" style={{ fontFamily: "ui-monospace, monospace", fontSize: 12, minHeight: 40 }}>{r.req.id}</button>
                             <span className="block text-text-subtle" style={{ fontSize: 10 }}>{r.req.category}{r.req.custom ? " · 직접 추가" : ""}</span>
                           </td>
                           <td style={{ padding: 8, maxWidth: 340 }}>
                             <span className="text-text" style={{ lineHeight: "var(--lh-base)" }}>{r.req.text}</span>
-                            {r.req.missingValue && r.req.source && <Link to={fieldHref(r.req.source)} className="block font-semibold underline decoration-dotted" style={{ fontSize: 11, color: "var(--danger)" }}>값 입력하기 →</Link>}
+                            {r.req.missingValue && r.req.source && <Link to={fieldHref(r.req.source)} className="flex items-center font-semibold underline decoration-dotted" style={{ minHeight: 40, fontSize: 11, color: "var(--danger)" }}>값 입력하기 →</Link>}
                           </td>
                           <td style={{ padding: 8 }}><span className="flex flex-wrap" style={{ gap: 4 }}>{r.risks.length ? r.risks.map((x) => chip(x, "var(--text)", "var(--surface-2)", t.risks.find((k) => k.id === x)?.hazard)) : <span className="text-text-subtle" style={{ fontSize: 11 }}>—</span>}</span></td>
                           <td style={{ padding: 8 }}><span className="flex flex-wrap" style={{ gap: 4 }}>{r.vfy.length ? r.vfy.map((v) => <span key={v.id}>{vfyChip(v)}</span>) : chip("⚠ 검증 없음", "var(--danger)", "color-mix(in srgb, var(--danger) 10%, var(--bg))")}</span></td>
                           <td style={{ padding: 8 }}><span className="flex flex-wrap" style={{ gap: 4 }}>{r.vfy.map((v) => <span key={v.id}>{evdChip(v)}</span>)}</span></td>
                           <td style={{ padding: 8, whiteSpace: "nowrap" }}>
                             <button type="button" onClick={() => review(r)} aria-pressed={r.reviewed} className="inline-flex items-center gap-1 rounded-[var(--r-md)] font-semibold"
-                              style={{ minHeight: 36, padding: "2px 10px", fontSize: 11, border: `1.5px solid ${r.suspect ? "var(--warning)" : r.reviewed ? "var(--success)" : "var(--border-strong)"}`, color: r.suspect ? "var(--warning)" : r.reviewed ? "var(--success)" : "var(--text)", background: "var(--bg)" }}>
+                              style={{ minHeight: 40, padding: "2px 10px", fontSize: 11, border: `1.5px solid ${r.suspect ? "var(--warning)" : r.reviewed ? "var(--success)" : "var(--border-strong)"}`, color: r.suspect ? "var(--warning)" : r.reviewed ? "var(--success)" : "var(--text)", background: "var(--bg)" }}>
                               {r.reviewed ? <><CheckCircle2 size={13} aria-hidden /> 검토함</> : r.suspect ? "재검토" : "검토함"}
                             </button>
                           </td>
