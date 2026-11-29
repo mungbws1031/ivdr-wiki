@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { classInputsEstimated } from "../../lib/concept";
 import { Link, useLocation } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ShieldCheck } from "lucide-react";
 import { PageHeader } from "../PageHeader";
@@ -41,7 +42,7 @@ function DocRow({ a, title }: { a: Applicability; title: string }) {
 
 /** /auto/docs — 클래스 추천 + 필요한 문서 세트 (자동작성 2단계). */
 export function DocSetPage() {
-  const { spec, assumed, assumeOn } = useWorkingSpec();
+  const { spec, assumed, assumeOn, estimated } = useWorkingSpec();
   const confirm = useClassConfirm();
   const [showExcluded, setShowExcluded] = useState(false);
   // /auto/docs#gspr · #rules 로 들어오면 그 표로 이동 (결과 한눈에의 GSPR 링크)
@@ -60,6 +61,8 @@ export function DocSetPage() {
   const hash = specHash(spec);
   // 가정값(사용자·측정 목적)으로 나온 등급은 확정하지 않는다 — 빈 칸을 먼저 입력
   const classAssumed = assumed.some((a) => a.path === "user" || a.path === "analyte.preset");
+  // 한 줄 설명에서 자동으로 채운(추정) 분류 입력이 남아 있으면 확인 전까지 확정하지 않는다
+  const classEstimated = classInputsEstimated(estimated);
   const { filled } = completion(spec);
   const stale = confirm && (confirm.specHash !== hash || confirm.value !== cls.value);
   const cs = CLASS_STATUS[cls.status];
@@ -143,12 +146,12 @@ export function DocSetPage() {
                         {!stale && <span className="text-text-muted" style={{ fontSize: "var(--t-sm)" }}>아직 확정하지 않았어요. 확정하면 다음 단계(실험계획·문서 작성)를 이 클래스로 진행해요.</span>}
                         <button
                           type="button"
-                          disabled={!cls.value || cls.status === "blocked" || cls.status === "needs-review" || classAssumed}
+                          disabled={!cls.value || cls.status === "blocked" || cls.status === "needs-review" || classAssumed || classEstimated}
                           onClick={() => cls.value && confirmClass(cls.value, hash)}
                           className="ml-auto rounded-[var(--r-md)] font-bold disabled:opacity-40 disabled:cursor-not-allowed"
                           style={{ fontSize: "var(--t-sm)", padding: "8px 16px", minHeight: 40, background: "var(--accent)", color: "var(--text-on-color)" }}
                         >
-                          {classAssumed ? "가정으로 나온 등급이라 확정할 수 없어요" : cls.value ? `Class ${cls.value}로 확정` : "아직 확정할 수 없어요"}
+                          {classAssumed ? "가정으로 나온 등급이라 확정할 수 없어요" : classEstimated ? "자동으로 채운 값을 먼저 확인해 주세요" : cls.value ? `Class ${cls.value}로 확정` : "아직 확정할 수 없어요"}
                         </button>
                       </>
                     )}

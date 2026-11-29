@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptySpec, exampleSpec } from "../data/spec/validate";
-import { applyConcept, openQuestions, parseConcept, reapplyConcept } from "./concept";
+import { applyConcept, classInputsEstimated, openQuestions, parseConcept, presetHits, reapplyConcept, RULE1TO3_PATHS } from "./concept";
 
 const val = (text: string, path: string) => parseConcept(text).find((h) => h.path === path)?.value;
 
@@ -70,5 +70,45 @@ describe("컨셉 바꿔서 다시 적용 (reapplyConcept)", () => {
     const r = reapplyConcept(spec, parseConcept(LH), est);
     expect(r.applied).toEqual([]);
     expect(r.cleared).toEqual([]);
+  });
+});
+
+describe("분류 질문(Rule 1~3) 추정 채움", () => {
+  const flags = (s: ReturnType<typeof emptySpec>) => Object.values(s.rule1to3Flags);
+
+  it("LH 컨셉이면 분류 질문 8개가 '아니오'로 추정된다", () => {
+    const { spec, applied } = applyConcept(emptySpec(), parseConcept("집에서 쓰는 소변 LH 배란 테스트 스틱"));
+    expect(flags(spec).every((v) => v === false)).toBe(true);
+    expect(applied.filter((h) => RULE1TO3_PATHS.includes(h.path)).length).toBe(8);
+  });
+
+  it("갱년기(FSH) 문장이면 채우고, 칩으로 '기타'를 고르면 채우지 않는다", () => {
+    const fsh = applyConcept(emptySpec(), parseConcept("내 소변으로 갱년기 관리")).spec;
+    expect(flags(fsh).every((v) => v === false)).toBe(true);
+    expect(presetHits("other")).toEqual([]);
+  });
+
+  it("칩으로 hCG를 고르면 채운다", () => {
+    expect(presetHits("hCG").filter((h) => RULE1TO3_PATHS.includes(h.path)).length).toBe(8);
+  });
+
+  it("사람이 이미 답한 칸은 덮어쓰지 않는다", () => {
+    const s = emptySpec();
+    s.rule1to3Flags.lifeThreatening = true;
+    const { spec } = applyConcept(s, parseConcept("집에서 쓰는 소변 LH 테스트"));
+    expect(spec.rule1to3Flags.lifeThreatening).toBe(true);
+    expect(spec.rule1to3Flags.transmissibleAgent).toBe(false);
+  });
+
+  it("검사 대상이 없는 문장(소변 호르몬)이면 채우지 않는다", () => {
+    const { spec } = applyConcept(emptySpec(), parseConcept("집에서 쓰는 소변 호르몬 측정기, 스마트폰 연동"));
+    expect(spec.analyte.preset).toBeNull();
+    expect(flags(spec).every((v) => v === null)).toBe(true);
+  });
+
+  it("등급 입력에 추정이 남아 있으면 확정할 수 없다", () => {
+    expect(classInputsEstimated(["rule1to3Flags.bloodGrouping"])).toBe(true);
+    expect(classInputsEstimated(["user"])).toBe(true);
+    expect(classInputsEstimated(["formFactor", "specimen"])).toBe(false);
   });
 });

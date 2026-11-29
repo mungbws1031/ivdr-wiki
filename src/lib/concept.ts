@@ -81,6 +81,26 @@ const DECISION: Record<string, string> = {
   cholesterol: "콜레스테롤 수치 확인 (진료 필요 여부 판단 보조)", "urine-cells": "요로 감염·혈뇨 가능성 확인 (진료 필요 여부 판단 보조)",
 };
 
+/**
+ * 분류 질문(Rule 1~3) 8개. 아래 검사 대상이면 해당하지 않는다고 '추정'으로 채운다.
+ * 추정값은 사람이 "모두 맞아요"로 확인하기 전까지 등급 확정을 막는다(classInputsEstimated).
+ */
+export const RULE1TO3_PATHS = [
+  "transmissibleAgent", "bloodGrouping", "tissueTyping", "geneticTesting",
+  "cancerScreening", "companionDiagnostic", "congenitalScreening", "lifeThreatening",
+].map((k) => `rule1to3Flags.${k}`);
+/** 분류 질문을 '아니오'로 추정해도 되는 검사 대상 (감염병·혈액형 계열이 아님). 'other'는 컨셉 문장에서 FSH로 알아본 경우만. */
+const NO_RULE1TO3_PRESETS = ["LH", "hCG", "glucose", "cholesterol", "urine-cells"];
+
+function rule1to3NoHits(preset: string, already: ConceptHit[]): ConceptHit[] {
+  return RULE1TO3_PATHS.filter((p) => !already.some((h) => h.path === p)).map((p) => ({ path: p, value: false, shown: "아니오", word: preset }));
+}
+
+/** 등급을 정하는 입력(사용자·검사 대상·분류 질문) 중 확인 전 추정이 남아 있으면 등급을 확정할 수 없다. */
+export function classInputsEstimated(estimated: string[]): boolean {
+  return estimated.some((p) => p === "user" || p === "analyte.preset" || p.startsWith("rule1to3Flags."));
+}
+
 function getAt(obj: unknown, path: string): unknown {
   return path.split(".").reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string, unknown>)[k] : undefined), obj);
 }
@@ -107,6 +127,8 @@ export function parseConcept(text: string): ConceptHit[] {
   if (preset) {
     hits.push({ path: "analyte.name", value: ANALYTE_NAME[preset], shown: ANALYTE_NAME[preset], word: preset });
     hits.push({ path: "intendedPurpose.clinicalDecision", value: DECISION[preset], shown: DECISION[preset], word: preset });
+    // 검사 대상이 정해지면 감염병·혈액형 등 분류 질문은 '아니오'로 추정 (other는 갱년기·FSH로 알아본 경우만 여기 온다)
+    if (NO_RULE1TO3_PRESETS.includes(preset) || preset === "other") hits.push(...rule1to3NoHits(preset, hits));
   }
   // 스틱만이고 검사 방식을 말하지 않았으면 측방유동으로 본다 (추정)
   if (hits.some((h) => h.path === "formFactor" && h.value === "strip-only") && !hits.some((h) => h.path === "assay.method"))
@@ -121,11 +143,14 @@ export function parseConcept(text: string): ConceptHit[] {
 
 /** 분석물 종류(LH·hCG)를 고르면 따라 정해지는 칸 — 정식 명칭·결과로 내리는 판단 */
 export function presetHits(preset: string): ConceptHit[] {
+  // '기타'를 직접 고른 경우는 무엇을 검사하는지 몰라(감염병일 수도 있다) 아무것도 채우지 않는다.
   if (!ANALYTE_NAME[preset] || preset === "other") return [];
-  return [
+  const hits: ConceptHit[] = [
     { path: "analyte.name", value: ANALYTE_NAME[preset], shown: ANALYTE_NAME[preset], word: preset },
     { path: "intendedPurpose.clinicalDecision", value: DECISION[preset], shown: DECISION[preset], word: preset },
   ];
+  if (NO_RULE1TO3_PRESETS.includes(preset)) hits.push(...rule1to3NoHits(preset, hits));
+  return hits;
 }
 
 /** 비어 있는 칸만 채운 스펙과, 실제로 채운 항목(= 추정). 사람이 넣은 값은 그대로 둔다. */
