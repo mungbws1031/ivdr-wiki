@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowRight, Check, ClipboardList, Download, Eye, FileText, RotateCcw, Sparkles, Upload } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ClipboardList, Download, Eye, FileText, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { PageHeader } from "../PageHeader";
 import { SpecField } from "./SpecField";
 import { AutoSteps } from "./AutoSteps";
@@ -41,20 +41,40 @@ export function SpecPage() {
   const spec = useSpec();
   const { filled, total } = completion(spec);
   const missing = unresolvedFields(spec);
+  const missingPaths = new Set(missing.map((f) => f.path));
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { void requestPersistentStorage(); }, []);
-  // /auto#field-<경로> 로 들어오면 그 입력칸으로 이동 (분류 화면의 "답하지 않은 항목" 링크)
+
+  // 섹션은 접힌 채로 시작한다(긴 화면 줄이기). 입력칸으로 가는 링크는 그 섹션을 펼친 뒤 이동한다.
+  const [openSecs, setOpenSecs] = useState<Set<string>>(() => new Set());
+  const toggleSec = (id: string) => setOpenSecs((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const goToField = useCallback((path: string, smooth = false) => {
+    const sec = specSections.find((x) => x.fields.some((f) => f.path === path));
+    if (sec) setOpenSecs((cur) => (cur.has(sec.id) ? cur : new Set(cur).add(sec.id)));
+    // 펼친 뒤 그려지면 이동
+    const go = (focus: boolean) => {
+      const el = document.getElementById(`field-${path}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
+      if (focus) el.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => go(true)));
+    // 처음 열 때는 위쪽 카드(한 줄 설명 상자 등) 높이가 늦게 정해지므로 한 번 더 맞춘다
+    if (!smooth) setTimeout(() => go(false), 350);
+  }, []);
+  // /auto#field-<경로> 로 들어오면 그 입력칸으로 이동 (지금 할 일·분류 화면·자동으로 채운 칸 링크)
   const { hash } = useLocation();
   useEffect(() => {
-    if (!hash.startsWith("#field-")) return;
-    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (!el) return;
-    el.scrollIntoView({ block: "center" });
-    el.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
-  }, [hash]);
+    if (hash.startsWith("#field-")) goToField(decodeURIComponent(hash.slice("#field-".length)));
+  }, [hash, goToField]);
+  useEffect(() => {
+    const onHash = () => { const h = window.location.hash; if (h.startsWith("#field-")) goToField(decodeURIComponent(h.slice("#field-".length))); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [goToField]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 5000);
@@ -199,27 +219,40 @@ export function SpecPage() {
         <div className="grid items-start grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px]" style={{ gap: "var(--s-6)" }}>
           {/* 입력 섹션 */}
           <div className="flex flex-col min-w-0" style={{ gap: "var(--s-4)" }}>
-            {specSections.map((sec, i) => (
+            {specSections.map((sec, i) => {
+              const open = openSecs.has(sec.id);
+              const empty = sec.fields.filter((f) => missingPaths.has(f.path)).length;
+              return (
               <section
                 key={sec.id}
                 className="rounded-[var(--r-lg)] border bg-bg"
-                style={{ borderColor: "var(--border)", padding: "var(--s-6)", boxShadow: "var(--shadow-card)" }}
+                style={{ borderColor: "var(--border)", padding: open ? "var(--s-6)" : "var(--s-2) var(--s-4)", boxShadow: "var(--shadow-card)" }}
                 aria-labelledby={`sec-${sec.id}`}
               >
-                <div className="flex items-baseline" style={{ gap: "var(--s-2)", marginBottom: 4 }}>
+                <button type="button" onClick={() => toggleSec(sec.id)} aria-expanded={open} aria-controls={`secbody-${sec.id}`}
+                  className="flex w-full items-center text-left" style={{ gap: "var(--s-2)", minHeight: 44, marginBottom: open ? 4 : 0 }}>
                   <span className="font-bold text-text-subtle" style={{ fontSize: "var(--t-xs)", fontVariantNumeric: "tabular-nums" }}>{String(i + 1).padStart(2, "0")}</span>
                   <h2 id={`sec-${sec.id}`} className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>{sec.title}</h2>
-                </div>
-                <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", marginBottom: "var(--s-4)" }}>{sec.desc}</p>
-                <div className="grid" style={{ gap: "var(--s-4)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))" }}>
-                  {sec.fields.map((f) => (
-                    <div key={f.path} style={{ gridColumn: f.kind === "textarea" || f.kind === "components" || (f.options && f.options.length > 3) ? "1 / -1" : undefined }}>
-                      <SpecField def={f} value={getAt(spec, f.path)} onChange={(v) => onField(f.path, v)} />
+                  <span className="ml-auto shrink-0 rounded-full font-bold" style={{ fontSize: "var(--t-xs)", padding: "2px 10px", color: empty ? "var(--danger)" : "var(--success)", background: empty ? "var(--danger-bg)" : "var(--success-bg)" }}>
+                    {empty ? `빈 칸 ${empty}` : "다 채움"}
+                  </span>
+                  <ChevronDown size={18} aria-hidden className="shrink-0 text-text-subtle" style={{ transform: open ? "rotate(180deg)" : undefined, transition: "transform 0.15s" }} />
+                </button>
+                {open && (
+                  <div id={`secbody-${sec.id}`}>
+                    <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", marginBottom: "var(--s-4)" }}>{sec.desc}</p>
+                    <div className="grid" style={{ gap: "var(--s-4)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))" }}>
+                      {sec.fields.map((f) => (
+                        <div key={f.path} style={{ gridColumn: f.kind === "textarea" || f.kind === "components" || (f.options && f.options.length > 3) ? "1 / -1" : undefined }}>
+                          <SpecField def={f} value={getAt(spec, f.path)} onChange={(v) => onField(f.path, v)} />
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
               </section>
-            ))}
+              );
+            })}
             <Link
               to="/auto/overview"
               className="flex flex-wrap items-center justify-between rounded-[var(--r-lg)]"
@@ -255,11 +288,7 @@ export function SpecPage() {
                     <li key={f.path}>
                       <button
                         type="button"
-                        onClick={() => {
-                          const el = document.getElementById(`field-${f.path}`);
-                          el?.scrollIntoView({ behavior: "smooth", block: "center" });
-                          el?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
-                        }}
+                        onClick={() => goToField(f.path, true)}
                         className="w-full text-left rounded-[var(--r-sm)] hover:bg-surface"
                         style={{ fontSize: "var(--t-sm)", padding: "4px 8px", color: "var(--text)" }}
                       >

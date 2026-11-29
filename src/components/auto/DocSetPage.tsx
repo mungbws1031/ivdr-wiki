@@ -45,13 +45,23 @@ export function DocSetPage() {
   const { spec, assumed, assumeOn, estimated } = useWorkingSpec();
   const confirm = useClassConfirm();
   const [showExcluded, setShowExcluded] = useState(false);
-  // /auto/docs#gspr · #rules 로 들어오면 그 표로 이동 (결과 한눈에의 GSPR 링크)
+  // 긴 화면 줄이기 — 문서 목록은 "필수만"이 기본, Rule 표·GSPR 표는 접힌 채로 시작
+  const [onlyRequired, setOnlyRequired] = useState(true);
+  // 문서 묶음(범위·분류, 기술문서 …)도 접힌 채로 시작 — 제목에 개수
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  const toggleGroup = (id: string) => setOpenGroups((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const { hash: anchor } = useLocation();
+  const [rulesOpen, setRulesOpen] = useState(anchor === "#rules");
+  const [gsprOpen, setGsprOpen] = useState(anchor === "#gspr");
+  // /auto/docs#gspr · #rules 로 들어오면 그 표를 펼치고 이동 (결과 한눈에의 GSPR 링크)
   useEffect(() => {
     if (anchor !== "#gspr" && anchor !== "#rules") return;
+    if (anchor === "#gspr") setGsprOpen(true); else setRulesOpen(true);
     // 화면이 다 그려진 뒤 이동 (위쪽 카드 높이가 먼저 정해져야 위치가 맞다)
-    const t = setTimeout(() => document.getElementById(anchor.slice(1))?.scrollIntoView({ block: "start" }), 80);
-    return () => clearTimeout(t);
+    const go = () => document.getElementById(anchor.slice(1))?.scrollIntoView({ block: "start" });
+    const t = setTimeout(go, 80);
+    const t2 = setTimeout(go, 400); // 펼친 표가 그려진 뒤 한 번 더
+    return () => { clearTimeout(t); clearTimeout(t2); };
   }, [anchor]);
   const cls = useMemo(() => classify(spec), [spec]);
   const set = useMemo(() => evaluateDocSet(spec, cls), [spec, cls]);
@@ -165,7 +175,7 @@ export function DocSetPage() {
               </p>
             </section>
 
-            <RuleTable rows={ruleRows} decided={cls.rule} />
+            <RuleTable rows={ruleRows} decided={cls.rule} open={rulesOpen} onToggle={() => setRulesOpen((x) => !x)} />
 
             {/* 문서 세트 요약 */}
             <section aria-labelledby="set-title" className="flex flex-col" style={{ gap: "var(--s-4)" }}>
@@ -190,18 +200,31 @@ export function DocSetPage() {
                 </div>
               )}
 
+              <div className="flex flex-wrap items-center" style={{ gap: 8 }} role="group" aria-label="문서 목록 보기">
+                {([[true, `필수만 (${counts.required})`], [false, `전체 보기 (권장·선택 포함 ${counts.required + counts.recommended + counts.optional})`]] as const).map(([v, label]) => (
+                  <button key={String(v)} type="button" onClick={() => setOnlyRequired(v)} aria-pressed={onlyRequired === v}
+                    className="rounded-full font-semibold" style={{ minHeight: 40, padding: "4px 14px", fontSize: "var(--t-xs)", border: `1.5px solid ${onlyRequired === v ? "var(--accent)" : "var(--border)"}`, background: onlyRequired === v ? "var(--accent-weak)" : "var(--bg)", color: "var(--text)" }}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               <div className="grid" style={{ gap: "var(--s-4)", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 420px), 1fr))" }}>
                 {docTree.map((g) => {
                   const rows = g.items
                     .map((l) => set.find((a) => a.leafId === l.id)!)
-                    .filter((a) => a.status !== "excluded" && a.status !== "unknown");
+                    .filter((a) => a.status !== "excluded" && a.status !== "unknown" && (!onlyRequired || a.status === "required"));
                   if (!rows.length) return null;
                   return (
                     <section key={g.id} className="rounded-[var(--r-lg)] border bg-bg" style={{ borderColor: "var(--border)", borderTop: `4px solid var(${g.colorVar})`, padding: "var(--s-4) var(--s-6)" }}>
                       <h3 className="font-bold text-text" style={{ fontSize: "var(--t-base)" }}>
-                        {g.title} <span className="text-text-subtle" style={{ fontSize: "var(--t-xs)" }}>{rows.length}</span>
+                        <button type="button" onClick={() => toggleGroup(g.id)} aria-expanded={openGroups.has(g.id)} aria-controls={`grp-${g.id}`}
+                          className="flex w-full items-center text-left" style={{ gap: 8, minHeight: 40 }}>
+                          {g.title} <span className="text-text-subtle" style={{ fontSize: "var(--t-xs)" }}>{rows.length}</span>
+                          <ChevronDown size={16} aria-hidden className="ml-auto shrink-0 text-text-subtle" style={{ transform: openGroups.has(g.id) ? "rotate(180deg)" : undefined }} />
+                        </button>
                       </h3>
-                      <ul>{rows.map((a) => <DocRow key={a.leafId} a={a} title={titleOf.get(a.leafId) ?? a.leafId} />)}</ul>
+                      {openGroups.has(g.id) && <ul id={`grp-${g.id}`}>{rows.map((a) => <DocRow key={a.leafId} a={a} title={titleOf.get(a.leafId) ?? a.leafId} />)}</ul>}
                     </section>
                   );
                 })}
@@ -227,7 +250,7 @@ export function DocSetPage() {
               </div>
             </section>
 
-            <GsprTable rows={gspr} title={(id) => titleOf.get(id) ?? id} />
+            <GsprTable rows={gspr} title={(id) => titleOf.get(id) ?? id} open={gsprOpen} onToggle={() => setGsprOpen((x) => !x)} />
 
             <Link
               to="/auto/transport"
