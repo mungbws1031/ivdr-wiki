@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   PenLine,
@@ -219,9 +219,15 @@ function CertProgressCard({
 type FilterCert   = "all" | CertKey;
 type FilterStatus = "all" | DocStatus;
 
+/** 처음에 보여 줄 문서 카드 수 */
+const FIRST_COUNT = 12;
+
 export function WriteHub() {
   const [certFilter, setCertFilter]     = useState<FilterCert>("all");
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all");
+  // 긴 화면 줄이기 — 처음엔 몇 개만 보여 주고 "더 보기"로 펼친다. 조건을 바꾸면 다시 접는다.
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => { setShowAll(false); }, [certFilter, statusFilter]);
 
   const ivdrP = useProgress("ivdr");
   const isoP  = useProgress("iso13485");
@@ -417,10 +423,17 @@ export function WriteHub() {
             className="grid gap-4"
             style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}
           >
-            {filtered.map((doc) => (
+            {(showAll ? filtered : filtered.slice(0, FIRST_COUNT)).map((doc) => (
               <DocCard key={doc.id} doc={doc} status={getStatus(doc)} />
             ))}
           </div>
+        )}
+        {!showAll && filtered.length > FIRST_COUNT && (
+          <button type="button" onClick={() => setShowAll(true)} aria-expanded={false}
+            className="w-full inline-flex items-center justify-center gap-1 rounded-[var(--r-md)] font-bold"
+            style={{ marginTop: "var(--s-4)", minHeight: 44, fontSize: "var(--t-sm)", border: "1px solid var(--border-strong)", color: "var(--text)", background: "var(--bg)" }}>
+            문서 {filtered.length - FIRST_COUNT}개 더 보기
+          </button>
         )}
       </main>
     </div>

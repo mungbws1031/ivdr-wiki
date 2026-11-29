@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { AlertTriangle, ArrowRight, CheckSquare, FileText, Info, Sparkles, Square } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckSquare, ChevronDown, FileText, Info, Sparkles, Square } from "lucide-react";
 import { PageHeader } from "../PageHeader";
 import { AutoSteps } from "./AutoSteps";
 import { SpecField } from "./SpecField";
@@ -29,14 +29,25 @@ function VerifyBadge() {
   );
 }
 
-function SectionTitle({ n, id, title, desc }: { n: string; id: string; title: string; desc?: string }) {
+function SectionTitle({ n, id, title, desc, fold }: { n: string; id: string; title: string; desc?: string; fold?: { open: boolean; onToggle: () => void; count: string } }) {
+  const head = (
+    <>
+      <span className="font-bold text-text-subtle" style={{ fontSize: "var(--t-xs)", fontVariantNumeric: "tabular-nums" }}>{n}</span>
+      <h2 id={id} className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>{title}</h2>
+    </>
+  );
   return (
-    <div style={{ marginBottom: "var(--s-4)" }}>
-      <div className="flex items-baseline" style={{ gap: "var(--s-2)" }}>
-        <span className="font-bold text-text-subtle" style={{ fontSize: "var(--t-xs)", fontVariantNumeric: "tabular-nums" }}>{n}</span>
-        <h2 id={id} className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>{title}</h2>
-      </div>
-      {desc && <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", marginTop: 4 }}>{desc}</p>}
+    <div style={{ marginBottom: fold && !fold.open ? 0 : "var(--s-4)" }}>
+      {fold ? (
+        <button type="button" onClick={fold.onToggle} aria-expanded={fold.open} aria-controls={`${id}-body`} className="flex w-full items-center text-left" style={{ gap: "var(--s-2)", minHeight: 44 }}>
+          {head}
+          <span className="ml-auto shrink-0 rounded-full font-bold text-text-muted" style={{ fontSize: "var(--t-xs)", padding: "2px 10px", background: "var(--surface)" }}>{fold.count}</span>
+          <ChevronDown size={18} aria-hidden className="shrink-0 text-text-subtle" style={{ transform: fold.open ? "rotate(180deg)" : undefined }} />
+        </button>
+      ) : (
+        <div className="flex items-baseline" style={{ gap: "var(--s-2)" }}>{head}</div>
+      )}
+      {desc && (!fold || fold.open) && <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", marginTop: 4 }}>{desc}</p>}
     </div>
   );
 }
@@ -51,6 +62,9 @@ export function TransportPage() {
   const process = useMemo(() => transportProcess(spec), [spec]);
   const started = hasTransportInput(spec);
   const onField = useCallback((path: string, v: unknown) => setSpecField(path, v), []);
+  // 결과 4블록은 접힌 채로 시작한다(긴 화면 줄이기)
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const fold = (key: string, count: string) => ({ open: !!open[key], onToggle: () => setOpen((o) => ({ ...o, [key]: !o[key] })), count });
 
   const { hash } = useLocation();
   useEffect(() => {
@@ -153,7 +167,8 @@ export function TransportPage() {
         {/* 결과 */}
         <div className="flex flex-col" style={{ gap: "var(--s-6)" }}>
           <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="res-standards">
-            <SectionTitle n="①" id="res-standards" title="적용 규정·규격" desc="법으로 정한 요구와 업계 표준 시험법을 함께 보여 드려요. 시험 강도 수치는 각 규격 원문을 따라요." />
+            <SectionTitle n="①" id="res-standards" title="적용 규정·규격" desc="법으로 정한 요구와 업계 표준 시험법을 함께 보여 드려요. 시험 강도 수치는 각 규격 원문을 따라요." fold={fold("standards", `${standards.length}개`)} />
+            {open.standards && (<div id="res-standards-body">
             <ul>
               {standards.map((x) => (
                 <li
@@ -175,11 +190,13 @@ export function TransportPage() {
                 </li>
               ))}
             </ul>
+            </div>)}
           </section>
 
           <section aria-labelledby="res-pack">
             <div className="rounded-[var(--r-lg)] border bg-bg" style={card}>
-              <SectionTitle n="②" id="res-pack" title="포장 설계 체크리스트" desc="1차(파우치) → 2차(키트 상자) → 3차(출하 박스) 순서로 정해요. EU에 낸다면 PPWR 의무도 함께 확인해요." />
+              <SectionTitle n="②" id="res-pack" title="포장 설계 체크리스트" desc="1차(파우치) → 2차(키트 상자) → 3차(출하 박스) 순서로 정해요. EU에 낸다면 PPWR 의무도 함께 확인해요." fold={fold("pack", `${packing.length}묶음`)} />
+            {open.pack && (<div id="res-pack-body">
               <div className="grid" style={{ gap: "var(--s-4)", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))" }}>
                 {packing.map((g) => (
                   <div key={g.id} className="rounded-[var(--r-md)] border" style={{ borderColor: g.id === "ppwr" ? "var(--warning)" : "var(--border)", padding: "var(--s-4)", background: g.id === "ppwr" ? "var(--surface)" : "var(--bg)" }}>
@@ -211,11 +228,13 @@ export function TransportPage() {
                   </div>
                 ))}
               </div>
+            </div>)}
             </div>
           </section>
 
           <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="res-tests">
-            <SectionTitle n="③" id="res-tests" title="운송 시험 순서" desc="낙하 높이·진동 강도·박스 수는 ISTA 원문 표를 따라요. 이 화면은 순서와 이 제품에 맞는 단계만 정해요." />
+            <SectionTitle n="③" id="res-tests" title="운송 시험 순서" desc="낙하 높이·진동 강도·박스 수는 ISTA 원문 표를 따라요. 이 화면은 순서와 이 제품에 맞는 단계만 정해요." fold={fold("tests", `${plan.steps.length}단계`)} />
+            {open.tests && (<div id="res-tests-body">
             <ol className="flex flex-col" style={{ gap: "var(--s-3)" }}>
               {plan.steps.map((st, i) => (
                 <li key={st.id} className="flex" style={{ gap: "var(--s-3)", opacity: st.required ? 1 : 0.8 }}>
@@ -244,10 +263,12 @@ export function TransportPage() {
               </ul>
               <p className="text-text-subtle" style={{ fontSize: "var(--t-xs)", marginTop: "var(--s-2)" }}>[사양: …] 칸은 지어내지 않으려고 비워 둔 값이에요. 위험관리·성능 목표에서 정한 뒤 문서에 적어 주세요.</p>
             </div>
+            </div>)}
           </section>
 
           <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="res-process">
-            <SectionTitle n="④" id="res-process" title="운송 과정 관리" desc="출하부터 사용자가 받을 때까지, 단계마다 무엇이 위험한지·어떻게 관리할지·무엇을 기록할지 정리해요." />
+            <SectionTitle n="④" id="res-process" title="운송 과정 관리" desc="출하부터 사용자가 받을 때까지, 단계마다 무엇이 위험한지·어떻게 관리할지·무엇을 기록할지 정리해요." fold={fold("process", `${process.length}단계`)} />
+            {open.process && (<div id="res-process-body">
             <ol className="grid" style={{ gap: "var(--s-3)", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))" }}>
               {process.map((p, i) => (
                 <li key={p.id} className="rounded-[var(--r-md)] border flex flex-col" style={{ borderColor: "var(--border)", borderTop: "4px solid var(--accent)", padding: "var(--s-4)", gap: "var(--s-2)" }}>
@@ -266,6 +287,7 @@ export function TransportPage() {
                 </li>
               ))}
             </ol>
+            </div>)}
           </section>
         </div>
       </main>
