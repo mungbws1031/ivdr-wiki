@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { classInputsEstimated } from "../../lib/concept";
 import { Link } from "react-router-dom";
 import { ArrowRight, Award, Building2, CheckCircle2, ClipboardList, FileText, FlaskConical, Layers, ShieldCheck, Truck } from "lucide-react";
 import { PageHeader } from "../PageHeader";
@@ -168,7 +169,7 @@ function CertRoutes({ routes, missing }: { routes: CertRoute[]; missing: { cert:
 
 /** /auto/overview — 스펙을 넣으면 나오는 결과를 한 화면에. 각 카드는 상세 단계로 이어진다. */
 export function OverviewPage() {
-  const { spec, assumed, assumeOn, estimated } = useWorkingSpec();
+  const { spec, raw, assumed, assumeOn, estimated } = useWorkingSpec();
   const results = useResults();
   const confirm = useClassConfirm();
   const { filled } = completion(spec);
@@ -211,7 +212,7 @@ export function OverviewPage() {
   const traceGaps = trace.gaps.filter((g) => g.level === "high").length;
   const traceCov = trace.coverage.reqWithVfy;
   const classAssumed = assumed.some((a) => a.path === "user" || a.path === "analyte.preset");
-  const next = nextActions(spec, cls, { confirmed: !!confirmed, classAssumed, resultsEntered: prog.entered, resultsTotal: prog.total });
+  const next = nextActions(spec, cls, { confirmed: !!confirmed, classAssumed, classEstimated: classInputsEstimated(estimated), presetUnset: raw.analyte.preset === null, resultsEntered: prog.entered, resultsTotal: prog.total });
   const shownFields = new Set(next.map((a) => a.field).filter(Boolean));
   const moreMissing = missing.filter((f) => !shownFields.has(f.path)).length;
 

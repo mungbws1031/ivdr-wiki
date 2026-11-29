@@ -24,6 +24,8 @@ export function ConceptBox() {
   const [note, setNote] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ConceptConflict[]>([]);
   const questions = openQuestions(spec);
+  const isFlag = (p: string) => p.startsWith("rule1to3Flags.");
+  const flagEst = concept.estimated.filter(isFlag);
   const unapplied = text.trim() !== "" && text.trim() !== concept.text.trim();
 
   const run = () => {
@@ -117,7 +119,17 @@ export function ConceptBox() {
             </button>
           </div>
           <ul className="flex flex-wrap" style={{ gap: 8, marginTop: 6 }}>
-            {concept.estimated.map((p) => (
+            {flagEst.length > 0 && (
+              <li className="inline-flex items-center rounded-full" style={{ gap: 6, padding: "0 0 0 12px", minHeight: 40, fontSize: "var(--t-xs)", background: "color-mix(in srgb, #C9A227 14%, var(--bg))", border: "1px solid #C9A227" }}>
+                <a href={`#field-${flagEst[0]}`} className="inline-flex items-center text-text" style={{ minHeight: 40 }}>
+                  <b>분류 질문 {flagEst.length}개</b>: {flagEst.every((p) => getAt(spec, p) === false) ? "모두 아니오 (감염병·혈액형·유전자·암 등 아님)" : "자동으로 채움"}
+                </a>
+                <button type="button" onClick={() => confirmEstimated(flagEst)} aria-label="분류 질문 확인" className="inline-grid place-items-center rounded-full" style={{ width: 40, height: 40, color: "var(--success)" }}>
+                  <Check size={12} aria-hidden />
+                </button>
+              </li>
+            )}
+            {concept.estimated.filter((p) => !isFlag(p)).map((p) => (
               <li key={p} className="inline-flex items-center rounded-full" style={{ gap: 6, padding: "0 0 0 12px", minHeight: 40, fontSize: "var(--t-xs)", background: "color-mix(in srgb, #C9A227 14%, var(--bg))", border: "1px solid #C9A227" }}>
                 <a href={`#field-${p}`} className="inline-flex items-center text-text" style={{ minHeight: 40 }}><b>{fieldByPath(p)?.label ?? p}</b>: {showValue(p, getAt(spec, p))}</a>
                 <button type="button" onClick={() => confirmEstimated([p])} aria-label={`${fieldByPath(p)?.label ?? p} 확인`} className="inline-grid place-items-center rounded-full" style={{ width: 40, height: 40, color: "var(--success)" }}>
