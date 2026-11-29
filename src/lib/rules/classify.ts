@@ -130,7 +130,7 @@ export function classify(s: ProductSpec): ClassResult {
       add("C", "Rule 4(a)", `일반인 자가검사는 Rule 4(a)에 따라 C입니다. 포도당 예외(B)는 소변 속 포도당 검출에만 해당하므로 ${s.specimen === null ? "검체가 정해지지 않은 동안은 더 엄격한 쪽인 C로 봅니다" : "혈액 등으로 측정하는 혈당 자가검사는 C입니다"}. (원문 확인 필요)`);
       if (s.specimen === null) openQuestions.push("specimen");
     } else {
-      add("C", "Rule 4(a)", "일반인 자가검사는 Rule 4(a)에 따라 C입니다. 임신·가임력·콜레스테롤 검사와 소변의 포도당·적혈구·백혈구·세균 검출이라면 예외로 B입니다.");
+      add("C", "Rule 4(a)", "일반인 자가검사는 Rule 4(a)에 따라 C입니다. 임신·가임력·콜레스테롤 검사와 소변의 포도당·적혈구·백혈구·세균 검출이라면 예외로 B입니다. (Rule 4(a) 예외 목록 원문 확인 필요)");
       if (preset === null) openQuestions.push("analyte.preset");
     }
     citations.push("IVDR Annex VIII Rule 4");
