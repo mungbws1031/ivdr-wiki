@@ -8,6 +8,7 @@ import { AssumptionBanner, fieldHref } from "./AutoUi";
 import { DsoSection } from "./DsoSection";
 import { ReportButton, RmrButton } from "./RmrButton";
 const TraceImport = lazy(() => import("./TraceImport"));
+const CompanyTemplate = lazy(() => import("./CompanyTemplate"));
 import { useWorkingSpec } from "../../hooks/useSpecStore";
 import { useDsoStore } from "../../hooks/useDsoStore";
 import { useResults } from "../../hooks/useResultsStore";
@@ -84,6 +85,7 @@ export function TracePage() {
   const results = useResults();
   const store = useTraceStore();
   const [importOpen, setImportOpen] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
   const dsoStore = useDsoStore();
   const [exporting, setExporting] = useState<string | null>(null);
   const t = useMemo(() => buildTrace(spec, results, store), [spec, results, store]);
@@ -279,6 +281,16 @@ export function TracePage() {
               <Suspense fallback={<p className="text-text-muted" style={{ fontSize: "var(--t-sm)" }}>불러오는 중…</p>}><TraceImport trace={t} /></Suspense>
             ) : (
               <button type="button" onClick={() => setImportOpen(true)} className="rounded-[var(--r-md)] font-semibold text-text" style={{ minHeight: 44, padding: "8px 14px", border: "1.5px solid var(--border-strong)", fontSize: "var(--t-sm)" }}>가져오기 시작</button>
+            )}
+          </section>
+
+          <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="tr-tpl">
+            <h2 id="tr-tpl" className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>회사 양식으로 내보내기</h2>
+            <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", margin: "2px 0 var(--s-3)" }}>매트릭스·위험관리 보고서·검증 요약을 회사 워드 양식(로고·머리말·표 모양)에 채워 만들어요.</p>
+            {tplOpen ? (
+              <Suspense fallback={<p className="text-text-muted" style={{ fontSize: "var(--t-sm)" }}>불러오는 중…</p>}><CompanyTemplate /></Suspense>
+            ) : (
+              <button type="button" onClick={() => setTplOpen(true)} className="rounded-[var(--r-md)] font-semibold text-text" style={{ minHeight: 44, padding: "8px 14px", border: "1.5px solid var(--border-strong)", fontSize: "var(--t-sm)" }}>회사 양식 열기</button>
             )}
           </section>
 
