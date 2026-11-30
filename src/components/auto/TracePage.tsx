@@ -1,12 +1,13 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Download, Info, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, FileText, Info, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "../PageHeader";
 import { StorageNote } from "../StorageNote";
 import { AutoSteps } from "./AutoSteps";
 import { AssumptionBanner, fieldHref } from "./AutoUi";
 import { DsoSection } from "./DsoSection";
 import { useWorkingSpec } from "../../hooks/useSpecStore";
+import { useDsoStore } from "../../hooks/useDsoStore";
 import { useResults } from "../../hooks/useResultsStore";
 import { updateTraceStore, useTraceStore } from "../../hooks/useTraceStore";
 import { buildTrace, textHash, traceCsv, type GapLevel, type ReqCategory, type TraceGap, type TraceRow, type TraceVfy } from "../../lib/trace";
@@ -77,9 +78,11 @@ function EditLinks({ row, all }: { row: TraceRow; all: TraceVfy[] }) {
 
 /** /auto/trace — 요구사항 ↔ 위험 ↔ 검증 ↔ 증거 추적성 매트릭스 */
 export function TracePage() {
-  const { spec, assumed, assumeOn } = useWorkingSpec();
+  const { spec, assumed, assumeOn, estimated } = useWorkingSpec();
   const results = useResults();
   const store = useTraceStore();
+  const dsoStore = useDsoStore();
+  const [exporting, setExporting] = useState<string | null>(null);
   const t = useMemo(() => buildTrace(spec, results, store), [spec, results, store]);
   const [onlyGaps, setOnlyGaps] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -101,6 +104,23 @@ export function TracePage() {
       return { ...s, custom: [...s.custom, { id: `REQ-USR-${String(n).padStart(3, "0")}`, category: newCat, text: newText.trim() }] };
     });
     setNewText("");
+  };
+  // 제출용 Word — 무거운 docx 라이브러리는 누를 때만 불러온다
+  const word = async () => {
+    setExporting("Word 만드는 중…");
+    try {
+      const [{ traceReportModel }, { reportToDocx }, { downloadBlob }] = await Promise.all([
+        import("../../lib/reports/traceReport"), import("../../lib/reports/docxReport"), import("../../lib/docx"),
+      ]);
+      const m = traceReportModel({
+        trace: t, dsos: dsoStore.dsos, productName: spec.identity.productName,
+        assumedPaths: assumed.map((a) => a.path), estimatedPaths: estimated, date: new Date().toISOString().slice(0, 10),
+      });
+      downloadBlob(await reportToDocx(m), `${m.id}.docx`);
+      setExporting(null);
+    } catch (e) {
+      setExporting(`Word를 만들지 못했어요: ${(e as Error).message}`);
+    }
   };
   const csv = () => {
     const url = URL.createObjectURL(new Blob([traceCsv(t)], { type: "text/csv;charset=utf-8" }));
@@ -164,6 +184,8 @@ export function TracePage() {
               ))}
               {view === "req" && <label className="inline-flex items-center gap-1.5 text-text" style={{ fontSize: "var(--t-xs)", minHeight: 40 }}><input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} style={{ width: 18, height: 18 }} /> 빠진 연결만</label>}
               {view !== "dso" && <button type="button" onClick={csv} className="inline-flex items-center gap-1 rounded-[var(--r-md)] font-semibold" style={{ minHeight: 40, padding: "4px 12px", fontSize: "var(--t-xs)", border: "1px solid var(--border-strong)", color: "var(--text)" }}><Download size={14} aria-hidden /> CSV (엑셀)</button>}
+              {view !== "dso" && <button type="button" onClick={word} disabled={exporting === "Word 만드는 중…"} className="inline-flex items-center gap-1 rounded-[var(--r-md)] font-semibold disabled:opacity-50" style={{ minHeight: 40, padding: "4px 12px", fontSize: "var(--t-xs)", border: "1px solid var(--border-strong)", color: "var(--text)" }}><FileText size={14} aria-hidden /> Word로 내보내기</button>}
+              {exporting && <span role="status" className="text-text-muted" style={{ fontSize: "var(--t-xs)" }}>{exporting}</span>}
             </div>
 
             {view === "dso" ? <DsoSection trace={t} /> : (
