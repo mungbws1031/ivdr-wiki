@@ -40,6 +40,6 @@ function mergeRisk(rmr: ReportModel): string[][] {
   if (!hz.length) return [];
   return [
     [...hz[0], "검증 (VFY)", "통제 검증 상태"],
-    ...hz.slice(1).map((r) => [...r, ctl.get(r[0])?.[2] ?? "—", ctl.get(r[0])?.[4] ?? "—"]),
+    ...hz.slice(1).map((r) => { const id = r[0].replace(/ \(가져옴\)$/, ""); return [...r, ctl.get(id)?.[2] ?? "—", ctl.get(id)?.[4] ?? "—"]; }),
   ];
 }
