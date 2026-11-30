@@ -6,7 +6,7 @@ import { StorageNote } from "../StorageNote";
 import { AutoSteps } from "./AutoSteps";
 import { AssumptionBanner, fieldHref } from "./AutoUi";
 import { DsoSection } from "./DsoSection";
-import { RmrButton } from "./RmrButton";
+import { ReportButton, RmrButton } from "./RmrButton";
 import { useWorkingSpec } from "../../hooks/useSpecStore";
 import { useDsoStore } from "../../hooks/useDsoStore";
 import { useResults } from "../../hooks/useResultsStore";
@@ -186,6 +186,8 @@ export function TracePage() {
               {view === "req" && <label className="inline-flex items-center gap-1.5 text-text" style={{ fontSize: "var(--t-xs)", minHeight: 40 }}><input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} style={{ width: 18, height: 18 }} /> 빠진 연결만</label>}
               {view !== "dso" && <button type="button" onClick={csv} className="inline-flex items-center gap-1 rounded-[var(--r-md)] font-semibold" style={{ minHeight: 40, padding: "4px 12px", fontSize: "var(--t-xs)", border: "1px solid var(--border-strong)", color: "var(--text)" }}><Download size={14} aria-hidden /> CSV (엑셀)</button>}
               {view !== "dso" && <button type="button" onClick={word} disabled={exporting === "Word 만드는 중…"} className="inline-flex items-center gap-1 rounded-[var(--r-md)] font-semibold disabled:opacity-50" style={{ minHeight: 40, padding: "4px 12px", fontSize: "var(--t-xs)", border: "1px solid var(--border-strong)", color: "var(--text)" }}><FileText size={14} aria-hidden /> Word로 내보내기</button>}
+              {view !== "dso" && <ReportButton kind="xlsx" />}
+              {view === "req" && <ReportButton kind="verification" />}
               {view === "risk" && <RmrButton />}
               {exporting && <span role="status" className="text-text-muted" style={{ fontSize: "var(--t-xs)" }}>{exporting}</span>}
             </div>
