@@ -17,7 +17,7 @@
 | 07 | [검증 3차](07-verification-3/BRIEF.md) | 규제 정확도·검증 | 완료 | 가상 심사관 패널 3차·사용성 3차 점검과 RA 전문가 검토 준비 자료를 만든다. |
 | 08 | [MDR 확장 (비IVD)](08-mdr/BRIEF.md) | 제품 기능 확장 | 설계부터 | 체외진단이 아닌 의료기기(EU MDR)까지 판정 범위를 넓힌다. |
 | 09 | [화면 품질](09-ui-quality/BRIEF.md) | 제품 기능 확장 | 완료 | 다크 모드·접근성·첫 로딩 크기를 정리한다. 다크 모드 토큰·하드코딩 색 토큰화·체크리스트 완료 축하 펄스 완료, 번들 분석 완료(vendor 분리는 역효과라 되돌림). |
-| 10 | [통합 PRD·사업화](10-integrated-prd/BRIEF.md) | 사례·사업 | 바로 가능 | DesignFlow MD PRD와 ivdr-wiki를 합친 통합 PRD와 PoC 서비스 패키지를 만든다. |
+| 10 | [통합 PRD·사업화](10-integrated-prd/BRIEF.md) | 사례·사업 | 완료 | 통합 PRD 초안(docs/integrated-prd.md)과 PoC 제안서 초안(docs/poc-proposal.md). DesignFlow 원문 대신 노션 추적성 엔진 설계 v0.1을 씀 |
 | 11 | [첫 사용 흐름 고치기](11-first-run-fixes/BRIEF.md) | 제품 품질 | 완료 | 새 기능 없이, 컨셉 한 줄 → 결과 화면 길에서 막히는 5곳을 고친다. (분류 질문 추정 채움·확정 막기, 결과 화면 정리, 긴 화면 접기, 단정 문구, 문서 수·버튼 크기 — #86~#90) |
 
 ## 추천 순서
