@@ -14,7 +14,24 @@ import { hasTransportInput } from "./transport";
 
 export type ReqCategory = "사용자 요구" | "성능" | "안정성" | "검체" | "사용적합성" | "안전" | "기타";
 export interface TraceReq { id: string; category: ReqCategory; text: string; source: string | null; missingValue: boolean; vfy: string[]; custom: boolean }
-export interface TraceRisk { id: string; hazard: string; controls: string; vfy: string[]; docs: string[] }
+export interface TraceRisk { id: string; hazard: string; controls: string; vfy: string[]; docs: string[]; custom?: CustomRisk }
+/** 사람이 넣은 위험 (파일 가져오기·직접) — P·S는 가져온 값 그대로, 지어내지 않는다 */
+export interface CustomRisk {
+  id: string;
+  hazard: string;
+  situation: string;
+  harm: string;
+  p: string;
+  s: string;
+  controls: string;
+  /** 가져온 파일의 검증 칸 원문 */
+  verifyText: string;
+  /** 연결한 VFY id */
+  vfy: string[];
+  source: "import" | "manual";
+  /** 가져온 파일 이름 */
+  file?: string;
+}
 export interface TraceVfy { id: string; studyId: string; title: string; status: StudyPlan["status"]; verdict: "pass" | "fail" | "in-progress" | null; date: string | null; rawRef: string | null }
 export interface TraceRow { req: TraceReq; risks: string[]; vfy: TraceVfy[]; reviewed: boolean; suspect: boolean; removed: string[] }
 export type GapLevel = "high" | "mid" | "info";
@@ -25,9 +42,12 @@ export interface TraceStore {
   /** 끈 자동 연결 "REQ|VFY" / 수동 추가 연결 "REQ|VFY" */
   removed: string[];
   added: string[];
-  custom: { id: string; category: ReqCategory; text: string }[];
+  /** 사람이 추가한 요구사항 — source "import"면 파일에서 가져옴 */
+  custom: { id: string; category: ReqCategory; text: string; source?: "import" | "manual"; file?: string }[];
+  /** 사람이 넣은 위험 (없던 저장본은 빈 배열로 읽는다) */
+  customRisks: CustomRisk[];
 }
-export const emptyTraceStore = (): TraceStore => ({ reviewed: {}, removed: [], added: [], custom: [] });
+export const emptyTraceStore = (): TraceStore => ({ reviewed: {}, removed: [], added: [], custom: [], customRisks: [] });
 
 export interface Trace {
   rows: TraceRow[];
@@ -110,6 +130,9 @@ export function buildTrace(s: ProductSpec, results: ResultsMap, store: TraceStor
     const vfy = plans.filter((p) => p.docs.some((d) => specific.includes(d))).map((p) => `VFY-${p.id}`);
     return { id: h.id.replace(/^R-/, "RSK-"), hazard: h.hazard, controls: h.controls, vfy, docs: h.verify, reqs: [] };
   });
+  for (const c of store.customRisks ?? []) {
+    risks.push({ id: c.id, hazard: c.hazard, controls: c.controls, vfy: c.vfy.filter((id) => vById.has(id)), docs: [], reqs: [], custom: c });
+  }
   for (const rk of risks) rk.reqs = reqs.filter((r) => r.vfy.some((x) => rk.vfy.includes(x))).map((r) => r.id);
 
   const rows: TraceRow[] = reqs.map((r) => {
@@ -130,7 +153,7 @@ export function buildTrace(s: ProductSpec, results: ResultsMap, store: TraceStor
     if (row.suspect) gaps.push({ level: "mid", ref: r.id, text: `${r.id}: 검토 후 요구사항이 바뀌었습니다 — 연결 재검토`, fix: { kind: "trace" } });
     if (!row.risks.length && !r.custom) gaps.push({ level: "info", ref: r.id, text: `${r.id}: 연결된 위험이 없습니다 (위험과 무관한지 확인)`, fix: { kind: "trace" } });
   }
-  for (const rk of risks) if (!rk.vfy.length) gaps.push({ level: "mid", ref: rk.id, text: `${rk.id} ${rk.hazard}: 검증 실험이 없습니다 — 문서(${rk.docs.join(", ")})로만 검증`, fix: { kind: "trace" } });
+  for (const rk of risks) if (!rk.vfy.length) gaps.push({ level: "mid", ref: rk.id, text: rk.custom ? `${rk.id} ${rk.hazard}: 검증 실험이 연결되지 않았습니다 (가져온 위험)` : `${rk.id} ${rk.hazard}: 검증 실험이 없습니다 — 문서(${rk.docs.join(", ")})로만 검증`, fix: { kind: "trace" } });
   for (const x of vfys) if (!x.verdict && rows.some((r) => r.vfy.includes(x))) gaps.push({ level: "info", ref: x.id, text: `${x.id}: 증거(결과)가 아직 없습니다`, fix: { kind: "results" } });
 
   const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0);

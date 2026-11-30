@@ -72,3 +72,63 @@ export function xlsxZip(sheets: XlsxSheet[]): PizZip {
 export function writeXlsx(sheets: XlsxSheet[]): Blob {
   return xlsxZip(sheets).generate({ type: "blob", mimeType: XLSX_MIME, compression: "DEFLATE" }) as Blob;
 }
+
+// ---------------------------------------------------------------------
+// 읽기 — 공유 문자열·inlineStr·숫자·논리값. 수식은 저장된 값만 읽는다(계산하지 않음).
+// ---------------------------------------------------------------------
+
+export interface ReadSheet { name: string; rows: string[][] }
+
+const unesc = (s: string) =>
+  s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, "&");
+
+/** <si>·<is> 안의 모든 <t> 글자를 잇는다 (서식이 섞인 rich text 포함, 발음 표기 rPh는 뺀다) */
+const textOf = (xml: string) => [...xml.replace(/<rPh[\s\S]*?<\/rPh>/g, "").matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => unesc(m[1])).join("");
+
+/** "AB12" → 27 */
+export function colIndex(ref: string): number {
+  const letters = ref.match(/^[A-Z]+/i)?.[0].toUpperCase() ?? "A";
+  let n = 0;
+  for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+
+export function readXlsx(data: ArrayBuffer | Uint8Array): ReadSheet[] {
+  const zip = new PizZip(data);
+  const shared = [...(zip.file("xl/sharedStrings.xml")?.asText() ?? "").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1]));
+  const wb = zip.file("xl/workbook.xml")?.asText();
+  if (!wb) throw new Error("엑셀(xlsx) 파일이 아니에요");
+  const rels = zip.file("xl/_rels/workbook.xml.rels")?.asText() ?? "";
+  const target = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [m[0].match(/Id="([^"]+)"/)?.[1] ?? "", m[0].match(/Target="([^"]+)"/)?.[1] ?? ""]));
+  return [...wb.matchAll(/<sheet\b[^>]*>/g)].map((m, i) => {
+    const name = unesc(m[0].match(/name="([^"]*)"/)?.[1] ?? `Sheet${i + 1}`);
+    const rid = m[0].match(/r:id="([^"]+)"/)?.[1] ?? "";
+    let path = target.get(rid) ?? `worksheets/sheet${i + 1}.xml`;
+    path = path.startsWith("/") ? path.slice(1) : `xl/${path}`;
+    const xml = zip.file(path)?.asText() ?? "";
+    const rows: string[][] = [];
+    for (const rm of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
+      const rIdx = Number(rm[1].match(/r="(\d+)"/)?.[1] ?? rows.length + 1) - 1;
+      const row: string[] = [];
+      let next = 0;
+      for (const cm of rm[2].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const attrs = cm[1];
+        const ci = attrs.match(/r="([A-Z]+)\d+"/i) ? colIndex(attrs.match(/r="([A-Z]+)\d+"/i)![1]) : next;
+        next = ci + 1;
+        const body = cm[2] ?? "";
+        const type = attrs.match(/t="([^"]+)"/)?.[1];
+        const v = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+        let val = "";
+        if (type === "s") val = shared[Number(v)] ?? "";
+        else if (type === "inlineStr") val = textOf(body);
+        else if (type === "b") val = v === "1" ? "TRUE" : v === "0" ? "FALSE" : "";
+        else if (v != null) val = unesc(v);
+        while (row.length < ci) row.push("");
+        row[ci] = val;
+      }
+      while (rows.length < rIdx) rows.push([]);
+      rows[rIdx] = row;
+    }
+    return { name, rows };
+  });
+}

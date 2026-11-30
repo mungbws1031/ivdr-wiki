@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Download, FileText, Info, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "../PageHeader";
@@ -7,6 +7,7 @@ import { AutoSteps } from "./AutoSteps";
 import { AssumptionBanner, fieldHref } from "./AutoUi";
 import { DsoSection } from "./DsoSection";
 import { ReportButton, RmrButton } from "./RmrButton";
+const TraceImport = lazy(() => import("./TraceImport"));
 import { useWorkingSpec } from "../../hooks/useSpecStore";
 import { useDsoStore } from "../../hooks/useDsoStore";
 import { useResults } from "../../hooks/useResultsStore";
@@ -82,6 +83,7 @@ export function TracePage() {
   const { spec, assumed, assumeOn, estimated } = useWorkingSpec();
   const results = useResults();
   const store = useTraceStore();
+  const [importOpen, setImportOpen] = useState(false);
   const dsoStore = useDsoStore();
   const [exporting, setExporting] = useState<string | null>(null);
   const t = useMemo(() => buildTrace(spec, results, store), [spec, results, store]);
@@ -205,7 +207,7 @@ export function TracePage() {
                         <tr id={`row-${r.req.id}`} style={{ borderBottom: open === r.req.id ? "none" : "1px solid var(--border)", verticalAlign: "top", scrollMarginTop: 80 }}>
                           <td style={{ padding: 8, whiteSpace: "nowrap" }}>
                             <button type="button" onClick={() => setOpen(open === r.req.id ? null : r.req.id)} aria-expanded={open === r.req.id} className="font-bold text-text underline decoration-dotted" style={{ fontFamily: "ui-monospace, monospace", fontSize: 12, minHeight: 40 }}>{r.req.id}</button>
-                            <span className="block text-text-subtle" style={{ fontSize: 10 }}>{r.req.category}{r.req.custom ? " · 직접 추가" : ""}</span>
+                            <span className="block text-text-subtle" style={{ fontSize: 10 }}>{r.req.category}{r.req.custom ? (store.custom.find((c) => c.id === r.req.id)?.source === "import" ? " · 가져옴" : " · 직접 추가") : ""}</span>
                           </td>
                           <td style={{ padding: 8, maxWidth: 340 }}>
                             <span className="text-text" style={{ lineHeight: "var(--lh-base)" }}>{r.req.text}</span>
@@ -236,8 +238,20 @@ export function TracePage() {
                       const vs = rk.vfy.map((id) => t.vfys.find((v) => v.id === id)!).filter(Boolean);
                       return (
                         <tr key={rk.id} style={{ borderBottom: "1px solid var(--border)", verticalAlign: "top" }}>
-                          <td style={{ padding: 8, fontFamily: "ui-monospace, monospace", fontSize: 12, fontWeight: 700 }}>{rk.id}</td>
-                          <td style={{ padding: 8 }} className="text-text">{rk.hazard}</td>
+                          <td style={{ padding: 8, fontFamily: "ui-monospace, monospace", fontSize: 12, fontWeight: 700 }}>
+                            {rk.id}
+                            {rk.custom && (
+                              <span className="flex flex-col items-start" style={{ gap: 2, fontFamily: "inherit" }}>
+                                <span className="text-text-subtle" style={{ fontSize: 10, fontWeight: 400 }}>가져옴{rk.custom.file ? ` · ${rk.custom.file}` : ""}</span>
+                                <button type="button" aria-label={`${rk.id} 가져온 위험 지우기`} onClick={() => updateTraceStore((s) => ({ ...s, customRisks: s.customRisks.filter((c) => c.id !== rk.id) }))}
+                                  className="inline-flex items-center justify-center rounded text-text-muted" style={{ width: 40, height: 40, border: "1px solid var(--border)" }}><Trash2 size={14} aria-hidden /></button>
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: 8 }} className="text-text">
+                            {rk.hazard}
+                            {rk.custom && <span className="block text-text-subtle" style={{ fontSize: 11, marginTop: 2 }}>{[rk.custom.situation, rk.custom.harm].filter(Boolean).join(" → ")}{` · P ${rk.custom.p || "[__]"} · S ${rk.custom.s || "[__]"}`}</span>}
+                          </td>
                           <td style={{ padding: 8, maxWidth: 260 }} className="text-text-muted">{rk.controls}</td>
                           <td style={{ padding: 8 }}><span className="flex flex-wrap" style={{ gap: 4 }}>{vs.length ? vs.map((v) => <span key={v.id}>{vfyChip(v)}</span>) : chip(`문서로만: ${rk.docs.join(", ")}`, "var(--warning)", "var(--warning-bg)")}</span></td>
                           <td style={{ padding: 8 }}><span className="flex flex-wrap" style={{ gap: 4 }}>{vs.map((v) => <span key={v.id}>{evdChip(v)}</span>)}</span></td>
@@ -255,6 +269,16 @@ export function TracePage() {
                 <Info size={13} aria-hidden style={{ marginTop: 2, flexShrink: 0 }} />
                 자동 연결은 규칙으로 만든 후보입니다(요구사항 → 해당 시험, 위험 → 같은 근거 문서를 쓰는 시험). 위험의 P·S와 수용 판단은 위험관리 계획에서 회사 기준으로 정합니다. 증거는 결과 입력 화면의 판정입니다.
               </p>
+            )}
+          </section>
+
+          <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="tr-import">
+            <h2 id="tr-import" className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>파일에서 가져오기</h2>
+            <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", margin: "2px 0 var(--s-3)" }}>회사에서 쓰던 요구사항 목록이나 FMEA·위해요인 표(엑셀·CSV·워드 표)를 올리면 열을 맞춰 넣어요. 고른 행만 들어가고, 있던 행은 바꾸지 않아요.</p>
+            {importOpen ? (
+              <Suspense fallback={<p className="text-text-muted" style={{ fontSize: "var(--t-sm)" }}>불러오는 중…</p>}><TraceImport trace={t} /></Suspense>
+            ) : (
+              <button type="button" onClick={() => setImportOpen(true)} className="rounded-[var(--r-md)] font-semibold text-text" style={{ minHeight: 44, padding: "8px 14px", border: "1.5px solid var(--border-strong)", fontSize: "var(--t-sm)" }}>가져오기 시작</button>
             )}
           </section>
 

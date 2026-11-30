@@ -39,14 +39,32 @@ export function rmrReportModel(x: RmrInput): ReportModel {
   const riskById = new Map(x.trace.risks.map((r) => [r.id, r]));
   const excluded = new Set(x.docSet.filter((a) => a.status === "excluded").map((a) => a.leafId));
 
-  const rows = hz.map((h) => {
+  const vfysOf = (rid: string) => (riskById.get(rid)?.vfy ?? []).map((id) => vById.get(id)!).filter(Boolean);
+  const auto = hz.map((h) => {
     const rid = h.id.replace(/^R-/, "RSK-");
-    const vfys = (riskById.get(rid)?.vfy ?? []).map((id) => vById.get(id)!).filter(Boolean);
-    return { h, rid, vfys, status: controlStatus(vfys) };
+    const vfys = vfysOf(rid);
+    return {
+      rid, hazard: h.hazard, situation: h.situation, harm: h.harm, p: "[__]", s: "[__]", controls: h.controls, vfys, status: controlStatus(vfys),
+      docs: h.verify.filter((d) => !excluded.has(d)).map(docTitle).join(", ") || "[근거 문서 지정 필요]", gspr: h.gspr, imported: false,
+    };
   });
+  // 사람이 넣은(가져온) 위험 — 파일 값 그대로, 빈 칸은 [__]
+  const custom = x.trace.risks.filter((r) => r.custom).map((r) => {
+    const c = r.custom!;
+    const vfys = vfysOf(r.id);
+    return {
+      rid: r.id, hazard: c.hazard, situation: c.situation || BLANK, harm: c.harm || BLANK, p: c.p || "[__]", s: c.s || "[__]", controls: c.controls || BLANK, vfys, status: controlStatus(vfys),
+      docs: c.verifyText ? `가져온 검증 칸: ${c.verifyText}` : "[근거 문서 지정 필요]", gspr: [] as number[], imported: true,
+    };
+  });
+  const rows = [...auto, ...custom];
 
-  // 근거 원장: 위해요인 행은 규칙(제품 정보로 고름), 위해가 비어 있으면 누락, P·S는 사람이 매길 칸이라 누락
-  const tags: EvidenceTag[] = rows.flatMap(({ h }) => [/미입력/.test(h.harm) ? "missing" : "rule", "missing", "missing"] as EvidenceTag[]);
+  // 근거 원장: 자동 위해요인 행은 규칙(위해 문구가 비면 누락), 가져온 행은 입력. P·S는 값이 없으면 누락
+  const tags: EvidenceTag[] = rows.flatMap((r) => [
+    r.imported ? "input" : /미입력/.test(r.harm) ? "missing" : "rule",
+    r.p === "[__]" ? "missing" : "input",
+    r.s === "[__]" ? "missing" : "input",
+  ] as EvidenceTag[]);
   const pct = confirmedPct(tags);
   const count = (t: EvidenceTag) => String(tags.filter((g) => g === t).length);
 
@@ -73,7 +91,7 @@ export function rmrReportModel(x: RmrInput): ReportModel {
         table: {
           head: ["항목", "상태"],
           rows: [
-            ["위해요인 식별", `${rows.length}건 (제품 정보로 고른 초안 — 위험관리 팀 검토 필요)`],
+            ["위해요인 식별", `${rows.length}건 (제품 정보로 고른 초안 ${auto.length}건${custom.length ? ` + 가져온 위험 ${custom.length}건` : ""} — 위험관리 팀 검토 필요)`],
             ["위험 평가 (P·S)", `${BLANK} — 회사 위험 수용 기준으로 위험관리 팀이 매김`],
             ["통제 수단 검증", `검증 연결 ${rows.length - noVfy}/${rows.length}건 · 검증 실패 ${failCount}건`],
             ["잔여 위험 평가", BLANK],
@@ -85,10 +103,10 @@ export function rmrReportModel(x: RmrInput): ReportModel {
       },
       {
         heading: "3. 위해요인·위험 평가",
-        paras: ["P(발생 가능성)·S(심각도)는 지어내지 않는다. 회사 기준표로 위험관리 팀이 매긴다."],
+        paras: ["P(발생 가능성)·S(심각도)는 지어내지 않는다. 회사 기준표로 위험관리 팀이 매긴다. '(가져옴)' 행의 P·S는 가져온 파일 값 그대로이며 위험 수준은 회사 기준으로 정한다."],
         table: {
           head: ["RSK", "위해요인", "위험상황", "위해", "P", "S", "위험 수준", "통제 수단 (제안)"],
-          rows: rows.map(({ h, rid }) => [rid, h.hazard, h.situation, h.harm, "[__]", "[__]", "[__]", h.controls]),
+          rows: rows.map((r) => [r.imported ? `${r.rid} (가져옴)` : r.rid, r.hazard, r.situation, r.harm, r.p, r.s, "[__]", r.controls]),
           widths: [6, 12, 18, 18, 4, 4, 8, 20],
         },
       },
@@ -97,12 +115,12 @@ export function rmrReportModel(x: RmrInput): ReportModel {
         paras: ["검증 상태는 결과 입력에서만 가져온다. 'PASS'도 통제가 충분한지는 사람이 확인한다."],
         table: {
           head: ["RSK", "위해요인", "검증 (VFY)", "증거", "상태", "근거 문서"],
-          rows: rows.map(({ h, rid, vfys, status }) => [
-            rid, h.hazard,
+          rows: rows.map(({ rid, hazard, vfys, status, docs }) => [
+            rid, hazard,
             vfys.map((v) => `${v.id} ${v.title}`).join("\n") || "—",
             vfys.map((v) => `${v.id}: ${v.verdict === "pass" ? "PASS" : v.verdict === "fail" ? "FAIL" : v.verdict === "in-progress" ? "진행 중" : "증거 없음"}${v.date ? ` (${v.date})` : ""}${v.rawRef ? ` · ${v.rawRef}` : ""}`).join("\n") || "—",
             status,
-            h.verify.filter((d) => !excluded.has(d)).map(docTitle).join(", ") || "[근거 문서 지정 필요]",
+            docs,
           ]),
           widths: [6, 14, 22, 22, 12, 24],
         },
@@ -124,7 +142,7 @@ export function rmrReportModel(x: RmrInput): ReportModel {
         table: {
           head: ["GSPR", "요약 (원문 확인 필요)", "판정", "관련 위험"],
           rows: gspr.map((g) => {
-            const ids = rows.filter(({ h }) => h.gspr.includes(g.no)).map((r) => r.rid);
+            const ids = rows.filter((r) => r.gspr.includes(g.no)).map((r) => r.rid);
             return [`§${g.no}`, g.title, g.verdict === "check" ? "확인 필요" : "해당", [1, 2, 3, 4, 8].includes(g.no) ? "전체 위험" : ids.join(", ") || "—"];
           }),
           widths: [8, 52, 12, 28],
@@ -133,7 +151,7 @@ export function rmrReportModel(x: RmrInput): ReportModel {
       {
         heading: "8. 근거 원장",
         paras: [
-          "위해요인 행은 제품 정보로 고른 규칙 초안이다. 위해 문구가 비어 있거나 P·S가 매겨지지 않은 칸은 '누락'으로 센다.",
+          "위해요인 행은 제품 정보로 고른 규칙 초안이다. 가져온 위험 행은 사람이 넣은 값(입력)이다. 위해 문구가 비어 있거나 P·S가 매겨지지 않은 칸은 '누락'으로 센다.",
           `근거 확정 = (입력 + 규칙) ÷ 전체 = ${pct}%.`,
         ],
         table: { head: ["태그", "칸 수"], rows: [["입력", count("input")], [TAG_LABEL.rule, count("rule")], [TAG_LABEL.missing, count("missing")]], widths: [60, 40] },
