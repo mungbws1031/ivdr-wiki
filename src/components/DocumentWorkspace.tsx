@@ -63,6 +63,7 @@ import { hasDraft, docWithDrafts, getCheck, setCheck, countChecks, useStoreVersi
 import type { CalcToolType } from "../data/documents";
 import { reviewerFindings } from "../lib/reviewerCheck";
 import { ReviewerPanel } from "./ReviewerPanel";
+import { RmrButton } from "./auto/RmrButton";
 
 // 내장 계산기 한글 라벨 (헤더 배지·계산 영역에서 공용)
 const CALC_LABEL: Record<CalcToolType, string> = {
@@ -685,6 +686,14 @@ export function DocumentWorkspace() {
 
             {/* 워드(.docx) 내보내기 — 완성 후 내보내는 도구 */}
             <DocxExport doc={doc} />
+
+            {/* 위험관리 보고서(RMR) — 위해요인·검증 증거를 모은 Word 초안 */}
+            {doc.id === "risk-management-file" && (
+              <section className="rounded-[var(--r-lg)] border bg-bg" style={{ borderColor: "var(--border)", padding: "16px 20px" }} aria-label="위험관리 보고서 만들기">
+                <p className="text-text-muted" style={{ fontSize: "var(--t-sm)", marginBottom: 8 }}>위해요인·통제 검증 결과를 모아 위험관리 보고서 초안(Word)을 만들어요. P·S·잔여 위험·편익 판단은 빈칸으로 두니 위험관리 팀이 채워 주세요.</p>
+                <RmrButton label="위험관리 보고서 만들기 (Word)" />
+              </section>
+            )}
 
             {/* P1 초안 — sug-doc-pipeline 형식(초안 docx + state.json + input.json) */}
             {P1_DOCS.some((d) => d.id === doc.id) && (
