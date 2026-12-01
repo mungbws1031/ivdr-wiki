@@ -213,6 +213,8 @@
 5. **P2 나머지**: MDR(비IVD 의료기기), 설계 엔진과 제품 프로파일 공유
 6. **06 사례 적용에서 발견한 F-12·F-14**: IFU·위해 문구 자동 채움(`clinicalDecision`)이 분석물·BRIEF별 안전 문구와 다를 수 있음 — 상세는 `projects/06-case-fsh/issues.md` 참고, 수정은 02-regulation-check/05-doc-generator 몫
 
+사람이 확인할 항목 전체(원문 대조·RA 검토·제품별 확정 값·문서 빈칸)는 `docs/review-checklist.md`에 모았다.
+
 ## 12. 위험과 대응
 
 | 위험 | 대응 |
