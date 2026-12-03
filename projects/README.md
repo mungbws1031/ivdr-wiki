@@ -6,6 +6,8 @@
 
 전체 그림: [mindmap.html](mindmap.html) (브라우저로 열기) · [roadmap.xmind](roadmap.xmind) (XMind로 편집)
 
+지금 구조(앱 기능 + 묶음 상태, 2026-12-03): `structure-mindmap.html`(브라우저로 열기) · `structure.xmind`(XMind로 편집)
+
 | # | 묶음 | 분류 | 시작 조건 | 목표 |
 |---|---|---|---|---|
 | 01 | [추적성 2단계](01-traceability-2/BRIEF.md) | 제품 기능 확장 | 완료 | 추적성 매트릭스(REQ↔RSK↔VFY↔EVD)에 설계 출력과 변경 영향, 리비전·감사 기록을 더한다. (설계 출력 DSO 등록·영향 후보 판정·CSV 감사 기록 완료) |
@@ -19,6 +21,7 @@
 | 09 | [화면 품질](09-ui-quality/BRIEF.md) | 제품 기능 확장 | 완료 | 다크 모드·접근성·첫 로딩 크기를 정리한다. 다크 모드 토큰·하드코딩 색 토큰화·체크리스트 완료 축하 펄스 완료, 번들 분석 완료(vendor 분리는 역효과라 되돌림). |
 | 10 | [통합 PRD·사업화](10-integrated-prd/BRIEF.md) | 사례·사업 | 완료 | 통합 PRD 초안(docs/integrated-prd.md)과 PoC 제안서 초안(docs/poc-proposal.md). DesignFlow 원문 대신 노션 추적성 엔진 설계 v0.1을 씀 |
 | 11 | [첫 사용 흐름 고치기](11-first-run-fixes/BRIEF.md) | 제품 품질 | 완료 | 새 기능 없이, 컨셉 한 줄 → 결과 화면 길에서 막히는 5곳을 고친다. (분류 질문 추정 채움·확정 막기, 결과 화면 정리, 긴 화면 접기, 단정 문구, 문서 수·버튼 크기 — #86~#90) |
+| 12 | 포장·운송 밸리데이션 (`12-packaging-transport-validation/BRIEF.md`) | 제품 기능 확장 | 새 세션 예정 | 포장·운송 밸리데이션을 계획 → 결과 입력 → 문서까지 잇는다. 목표·범위는 첫 대화에서 정한다 |
 
 ## 추천 순서
 1. **바로 가능**
