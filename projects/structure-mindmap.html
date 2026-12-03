@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ivdr-wiki 지금 구조</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+body{margin:0;font-family:system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#f8fafc}
+#bar{position:fixed;top:0;left:0;right:0;background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:10}
+#bar h1{font-size:15px;margin:0;color:#0f172a;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#q{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;width:180px}
+svg{width:100vw;height:100vh;cursor:grab;background:#f8fafc}
+.node circle{stroke-width:2.5px;fill:#fff}
+.node text{font-size:13px;font-weight:600;paint-order:stroke;stroke:#f8fafc;stroke-width:5px;stroke-linejoin:round}
+.node.collapsed circle{fill:currentColor}
+.link{fill:none;stroke-opacity:.55;stroke-width:2px}
+.hit{font-weight:800;text-decoration:underline}
+#tip{position:fixed;background:#0f172a;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px;max-width:260px;display:none;z-index:20;pointer-events:none}
+</style></head><body>
+<div id="bar"><h1>ivdr-wiki 지금 구조</h1><input id="q" placeholder="검색…"></div>
+<div id="tip"></div><svg></svg>
+<script>
+const data={"title": "ivdr-wiki 지금 구조 (2026-12-03)", "note": "체외진단 인증 문서 자동작성 툴. React SPA, GitHub Pages 배포, 브라우저 저장", "children": [{"title": "① 기획", "note": "자동작성 1단계", "children": [{"title": "제품 기획 /auto/start", "note": "컨셉 한 줄 → 필요한 인증·기간 로드맵·개념 스케치", "children": [{"title": "컨셉 한 줄 추정"}, {"title": "인증 로드맵(간트)"}, {"title": "산업디자인 스케치"}]}, {"title": "시장성 /auto/market", "note": "입력값으로 한 계산만 보여 줌 — 판매 예측 아님"}, {"title": "제품 정보 /auto", "note": "스펙 입력 — 판정·문서의 원천"}]}, {"title": "② 판정", "note": "자동작성 2단계 — 추천, 확정은 사람", "children": [{"title": "분류·문서 세트 /auto/docs", "note": "IVDR 등급 추천, Rule 1~7 표, GSPR 1차 판정, 필요한 문서"}, {"title": "한국 MFDS /auto/kr", "note": "등급 추천·자가검사 허용 품목·국내 제출 자료"}, {"title": "미국 FDA /auto/us", "note": "분류·인허가 경로·CLIA·510(k) 초안"}, {"title": "운송·포장 /auto/transport", "note": "규격·포장 체크리스트·운송 시험 순서·운송 과정 — 묶음 12에서 밸리데이션 확장 예정"}]}, {"title": "③ 실험", "note": "자동작성 3단계", "children": [{"title": "실험계획 /auto/plan", "note": "CLSI EP 등 시험 목록·표본수"}, {"title": "결과 입력 /auto/results", "note": "판정·날짜·원자료 위치 — 증거의 원천"}, {"title": "추적성 /auto/trace", "note": "REQ ↔ RSK ↔ VFY ↔ 증거 ↔ 설계 출력", "children": [{"title": "매트릭스·빠진 연결"}, {"title": "설계 출력(DSO)·변경 영향"}, {"title": "보고서 Word·엑셀", "note": "매트릭스·위험관리 보고서·검증 요약"}, {"title": "파일에서 가져오기", "note": "엑셀·CSV·워드 표, 사람이 고른 행만"}, {"title": "회사 양식으로 내보내기", "note": "샘플 양식·표시자"}]}]}, {"title": "④ 문서", "note": "자동작성 4단계", "children": [{"title": "결과 한눈에 /auto/overview", "note": "지금 할 일 3개·문서별 진행"}, {"title": "문서 공장 /auto/factory", "note": "부서별 캐릭터로 보는 진행률"}, {"title": "문서 작성 /write · /doc/:id", "note": "IVDR 77개·한국 기술문서·510(k) 초안 템플릿, 근거 원장, Word 내보내기"}, {"title": "문서 트리 /documents", "note": "문서 의존 관계·나라별 공통 재사용 벤다이어그램"}]}, {"title": "지식·준비", "note": "자동작성 밖의 참고 화면", "children": [{"title": "인증 홈 /", "note": "새 제품 시작 / 인증별 여정"}, {"title": "여정 지도", "note": "IVDR · ISO 13485 · IVDD · MDSAP 정거장"}, {"title": "위키 개념 /wiki", "note": "content/wiki 노트 28개(옵시디언)"}, {"title": "준비 노트 /prep-notes"}, {"title": "일정 /schedule"}, {"title": "규제 역사 /history"}]}, {"title": "원칙·저장", "note": "CLAUDE.md 절대 규칙", "children": [{"title": "지어내지 않기", "note": "모르면 [____]·[실험 후 입력]"}, {"title": "추천 ↔ 확정", "note": "등급·연결은 사람이 확정, 가정 등급은 확정 불가"}, {"title": "근거 원장", "note": "입력·규칙·추정·가정·누락, 근거 확정 n%"}, {"title": "브라우저 저장·백업", "note": "localStorage, ivdr- 키 전체 백업"}, {"title": "배포", "note": "main 푸시 → GitHub Pages"}, {"title": "부서 스킬 8개", "note": "skills/ — ivdr-* 7개 + 가상 심사관 패널"}]}, {"title": "작업 묶음", "note": "projects/README.md", "children": [{"title": "완료", "children": [{"title": "01 추적성 2단계"}, {"title": "05 문서 생성기"}, {"title": "06 사례 FSH"}, {"title": "07 검증 3차"}, {"title": "09 화면 품질"}, {"title": "10 통합 PRD·사업화"}, {"title": "11 첫 사용 흐름"}]}, {"title": "남음", "children": [{"title": "02 규정 원문 대조", "note": "네트워크 허용 필요"}, {"title": "03 AI 서버", "note": "Vercel·키 설정 필요"}, {"title": "04 다중 사용자", "note": "03 이후"}, {"title": "08 MDR 확장", "note": "설계부터"}]}, {"title": "새 세션 예정", "children": [{"title": "12 포장·운송 밸리데이션", "note": "projects/12-packaging-transport-validation/BRIEF.md"}]}]}, {"title": "문서 (docs/)", "children": [{"title": "PRD", "note": "docs/PRD.md"}, {"title": "통합 PRD", "note": "docs/integrated-prd.md"}, {"title": "PoC 제안서", "note": "docs/poc-proposal.md"}, {"title": "검토 체크리스트", "note": "docs/review-checklist.md"}]}]},PAL=["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#db2777"];
+const svg=d3.select("svg"),g=svg.append("g");
+const gLink=g.append("g").attr("class","links"),gNode=g.append("g").attr("class","nodes");
+svg.call(d3.zoom().scaleExtent([0.2,3]).on("zoom",e=>g.attr("transform",e.transform)));
+const root=d3.hierarchy(data);
+root.descendants().forEach((d,i)=>{d.id=i;d._children=d.children;if(d.depth>1)d.children=null;});
+root.x0=innerHeight/2;root.y0=100;
+function color(d){let a=d;while(a.depth>1)a=a.parent;return d.depth===0?"#0f172a":PAL[(a.parent?a.parent.children.indexOf(a):0)%PAL.length];}
+const tree=d3.tree().nodeSize([30,220]);
+function px(d){return d.y+120}
+function py(d){return d.x+innerHeight/2}
+function elbow(d){
+ const sx=px(d.source),sy=py(d.source),tx=px(d.target),ty=py(d.target),mx=(sx+tx)/2;
+ return `M${sx},${sy}H${mx}V${ty}H${tx}`;
+}
+const tip=document.getElementById("tip");
+function update(src){
+ tree(root);
+ const nodes=root.descendants(),links=root.links();
+ const node=gNode.selectAll("g.node").data(nodes,d=>d.id);
+ const ne=node.enter().append("g").attr("class","node")
+  .attr("transform",`translate(${src.y0},${src.x0})`)
+  .on("click",(e,d)=>{if(d.children){d.children=null}else{d.children=d._children}update(d);})
+  .on("mousemove",(e,d)=>{if(d.data.note){tip.style.display="block";tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";tip.textContent=d.data.note;}})
+  .on("mouseleave",()=>tip.style.display="none");
+ ne.append("circle").attr("r",6);
+ ne.append("text").attr("dy","0.32em").attr("x",10).text(d=>d.data.title);
+ const all=ne.merge(node);
+ all.transition().duration(300).attr("transform",d=>`translate(${d.y+120},${d.x+innerHeight/2})`);
+ all.attr("class",d=>"node"+(d._children&&!d.children?" collapsed":""))
+    .style("color",color).select("circle").attr("stroke",color);
+ all.select("text").attr("fill",d=>d.depth===0?"#0f172a":"#334155");
+ node.exit().transition().duration(300).attr("transform",`translate(${src.y+120},${src.x+innerHeight/2})`).remove();
+ gLink.selectAll("path.link").data(links,d=>d.target.id)
+  .join(
+    enter=>enter.append("path").attr("class","link")
+      .attr("d",elbow({source:{x:src.x0,y:src.y0},target:{x:src.x0,y:src.y0}}))
+      .call(e=>e.transition().duration(300).attr("stroke",d=>color(d.target)).attr("d",elbow)),
+    update=>update.transition().duration(300).attr("stroke",d=>color(d.target)).attr("d",elbow),
+    exit=>exit.transition().duration(300)
+      .attr("d",elbow({source:{x:src.x,y:src.y},target:{x:src.x,y:src.y}}))
+      .remove()
+  );
+ nodes.forEach(d=>{d.x0=d.x;d.y0=d.y;});
+}
+document.getElementById("q").addEventListener("input",e=>{
+ const q=e.target.value.trim().toLowerCase();
+ if(q){(function walk(d){if((d.data.title||"").toLowerCase().includes(q)||(d.data.note||"").toLowerCase().includes(q)){let a=d.parent;while(a){a.children=a._children;a=a.parent;}}(d._children||[]).forEach(walk);})(root);}
+ update(root);
+ gNode.selectAll("g.node text").classed("hit",d=>q&&(d.data.title||"").toLowerCase().includes(q));
+});
+update(root);
+</script></body></html>
