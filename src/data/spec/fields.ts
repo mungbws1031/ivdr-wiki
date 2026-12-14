@@ -105,7 +105,7 @@ export const specSections: FieldSection[] = [
         options: [
           { value: "reagent-kit", label: "시약·키트" },
           { value: "instrument", label: "기기", disabled: true, hint: "곧 지원" },
-          { value: "software", label: "소프트웨어", disabled: true, hint: "곧 지원" },
+          { value: "software", label: "소프트웨어", disabled: true, hint: "EU MDR(SW) 화면에서 판정해요" },
           { value: "accessory", label: "부속품", disabled: true, hint: "곧 지원" },
         ],
       },
