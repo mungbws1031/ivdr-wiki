@@ -12,6 +12,8 @@ describe("stepGroups", () => {
     expect(tabs(["EU"])).not.toContain("/auto/us");
     expect(tabs(["EU", "KR"])).toContain("/auto/kr");
     expect(tabs(null)).toHaveLength(10);
+    expect(tabs(["KR"])).not.toContain("/auto/mdr");
+    expect(tabs(["EU"])).toContain("/auto/mdr");
   });
   it("지금 보고 있는 국가 화면은 남긴다", () => {
     expect(tabs(["EU"], "/auto/us")).toContain("/auto/us");

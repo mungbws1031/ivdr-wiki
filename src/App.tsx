@@ -27,6 +27,7 @@ const OverviewPage = lazy(() => import("./components/auto/OverviewPage").then((m
 const ResultsPage = lazy(() => import("./components/auto/ResultsPage").then((m) => ({ default: m.ResultsPage })));
 const FactoryPage = lazy(() => import("./components/auto/FactoryPage").then((m) => ({ default: m.FactoryPage })));
 const PlanPage = lazy(() => import("./components/auto/PlanPage").then((m) => ({ default: m.PlanPage })));
+const MdrPage = lazy(() => import("./components/auto/MdrPage").then((m) => ({ default: m.MdrPage })));
 const TransportPage = lazy(() => import("./components/auto/TransportPage").then((m) => ({ default: m.TransportPage })));
 
 function RouteFallback() {
@@ -98,6 +99,7 @@ export default function App() {
           <Route path="/auto/docs" element={<DocSetPage />} />
           <Route path="/auto/kr" element={<KrPage />} />
           <Route path="/auto/us" element={<UsPage />} />
+          <Route path="/auto/mdr" element={<MdrPage />} />
           <Route path="/auto/transport" element={<TransportPage />} />
           <Route path="/auto/plan" element={<PlanPage />} />
           <Route path="/auto/overview" element={<OverviewPage />} />
