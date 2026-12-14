@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptySpec, specHash, validateSpec } from "../../data/spec/validate";
 import type { ProductSpec } from "../../data/spec/types";
-import { classifyMdrSw, exampleSamdSpec, MDR_RULES, mdrConfirmable, mdrRoute, RULE11_TEXT } from ".";
+import { classifyMdrSw, exampleSamdSpec, MDR_RULES, mdrConfirmable, mdrDocSet, mdrRoute, RULE11_TEXT } from ".";
+import { allLeaves } from "../../data/docTree";
 
 const spec = (mdr: Partial<ProductSpec["mdr"]>): ProductSpec => {
   const s = emptySpec();
@@ -107,5 +108,29 @@ describe("스펙 저장소", () => {
   it("가져오기(validateSpec)에서 mdr 칸을 되살린다", () => {
     const r = validateSpec(JSON.parse(JSON.stringify(exampleSamdSpec())));
     expect(r.spec.mdr).toEqual(exampleSamdSpec().mdr);
+  });
+});
+
+
+describe("MDR 문서 세트", () => {
+  it("다시 쓸 IVDR 문서 id가 모두 문서 트리에 있다", () => {
+    const ids = new Set(allLeaves().map((l) => l.id));
+    for (const cls of ["I", "IIa", "IIb", "III", null] as const) {
+      for (const d of mdrDocSet(exampleSamdSpec(), cls)) for (const r of d.reuse) expect(ids.has(r), `${d.id} → ${r}`).toBe(true);
+    }
+  });
+
+  it("등급에 따라 PSUR·SSCP가 달라진다", () => {
+    const by = (cls: Parameters<typeof mdrDocSet>[1]) => Object.fromEntries(mdrDocSet(exampleSamdSpec(), cls).map((d) => [d.id, d]));
+    expect(by("I")["mdr-psur"].title).toMatch(/시판 후 감시 보고서/);
+    expect(by("IIa")["mdr-psur"].title).toMatch(/PSUR/);
+    expect(by("III")["mdr-sscp"].status).toBe("required");
+    expect(by("IIa")["mdr-sscp"].status).toBe("excluded");
+    expect(by(null)["mdr-sscp"].status).toBe("check");
+  });
+
+  it("조항·주기가 들어간 항목은 원문 확인 필요 표시", () => {
+    const docs = mdrDocSet(exampleSamdSpec(), "IIa");
+    expect(docs.filter((d) => /Annex|Art\./.test(d.title)).every((d) => d.verify)).toBe(true);
   });
 });

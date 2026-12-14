@@ -159,3 +159,49 @@ export function exampleSamdSpec(): ProductSpec {
   s.mdr = { standalone: true, drivesDevice: false, specimenInfo: false, purpose: "decision", decisionImpact: "other", vitalImmediateDanger: null };
   return s;
 }
+
+// ---------------------------------------------------------------------
+// MDR 문서 세트 — IVDR 문서와의 차이. 새 템플릿은 만들지 않고, 다시 쓸 IVDR 문서를 연결한다.
+// 조항·주기는 2차 자료 기준이라 verify: true (원문 확인 필요).
+// ---------------------------------------------------------------------
+
+export type MdrDocStatus = "required" | "conditional" | "excluded" | "check";
+export const MDR_DOC_STATUS_LABEL: Record<MdrDocStatus, string> = { required: "필수", conditional: "해당 시", excluded: "불필요", check: "확인 필요" };
+export interface MdrDoc {
+  id: string;
+  title: string;
+  status: MdrDocStatus;
+  reason: string;
+  /** IVDR용으로 만든 문서 중 다시 쓸 수 있는 것 (docTree 잎 id) */
+  reuse: string[];
+  /** IVDR과 무엇이 다른지 */
+  diff: string;
+  verify: boolean;
+}
+
+export function mdrDocSet(s: ProductSpec, cls: MdrClass | null): MdrDoc[] {
+  const high = cls === "IIa" || cls === "IIb" || cls === "III";
+  const networked = s.software.hasApp;
+  return [
+    { id: "mdr-td", title: "기술문서 (Annex II)", status: "required", reason: "모든 등급에 필요해요.", reuse: ["device-description", "intended-purpose", "classification-rationale", "design-manufacturing-info"], diff: "목차 구성은 비슷하지만 MDR Annex II 항목으로 다시 맞춰야 해요.", verify: true },
+    { id: "mdr-gspr", title: "일반 안전·성능 요구사항(GSPR) 체크리스트 (Annex I)", status: "required", reason: "기술문서의 핵심 표예요.", reuse: ["tech-doc-toc-gspr"], diff: "MDR Annex I은 IVDR Annex I과 조항 번호·내용이 달라요. 소프트웨어 조항(전자 프로그래밍 시스템)을 따로 봐야 해요.", verify: true },
+    { id: "mdr-cer", title: "임상평가 계획·보고서 (Art.61, Annex XIV Part A)", status: "required", reason: "등급과 관계없이 임상평가가 필요해요.", reuse: ["performance-eval-plan"], diff: "IVDR의 성능평가(과학적 타당성·분석 성능·임상 성능) 대신 MDR 임상평가로 써요. 틀만 참고할 수 있어요.", verify: true },
+    { id: "mdr-pmcf", title: "시판 후 임상 추적(PMCF) 계획·보고서 (Annex XIV Part B)", status: "required", reason: "필요 없다고 판단하면 그 근거를 시판 후 감시 계획에 적어요.", reuse: [], diff: "IVDR의 PMPF(시판 후 성능 추적)에 해당해요.", verify: true },
+    { id: "mdr-sw", title: "소프트웨어 수명주기 문서 (IEC 62304)", status: "required", reason: "의료기기 소프트웨어라 개발·검증·유지보수 기록이 필요해요.", reuse: ["sw-validation"], diff: "IVDR 앱 검증 문서를 그대로 이어 쓸 수 있어요. 소프트웨어 안전 등급은 MDR 위험 분석으로 다시 정해요.", verify: false },
+    { id: "mdr-usability", title: "사용적합성 파일 (IEC 62366-1)", status: "required", reason: "사용 오류가 위험으로 이어지는지 봐요.", reuse: ["usability-file"], diff: "같은 규격이라 대부분 다시 쓸 수 있어요.", verify: false },
+    { id: "mdr-risk", title: "위험관리 계획·파일 (ISO 14971)", status: "required", reason: "모든 의료기기에 필요해요.", reuse: ["risk-management-plan", "risk-management-file"], diff: "같은 규격이에요. 위해요인은 소프트웨어 기준으로 다시 찾아야 해요.", verify: false },
+    { id: "mdr-cyber", title: "사이버보안 (MDCG 2019-16)", status: networked === false ? "check" : "required", reason: networked === false ? "연결 기능이 없다고 답했어요. 필요한지 확인해 주세요." : "앱·네트워크로 동작하는 소프트웨어라 사실상 꼭 필요해요.", reuse: ["cybersecurity"], diff: "IVDR과 같은 지침을 써요.", verify: true },
+    { id: "mdr-label", title: "라벨·사용설명서", status: "required", reason: "소프트웨어도 라벨(화면 정보)과 사용설명서가 필요해요. 전자 사용설명서를 쓸 수 있는지 확인해요.", reuse: ["labelling-spec", "ifu"], diff: "MDR Annex I 23장 기준으로 다시 맞춰요.", verify: true },
+    { id: "mdr-udi", title: "UDI 부여 (Basic UDI-DI, 소프트웨어 UDI 규칙)", status: "required", reason: "소프트웨어는 버전이 바뀔 때 UDI를 새로 줘야 하는 경우가 있어요.", reuse: ["udi-assignment"], diff: "소프트웨어 버전별 UDI 규칙을 따로 확인해야 해요.", verify: true },
+    { id: "mdr-pms", title: "시판 후 감시 계획 (Annex III)", status: "required", reason: "모든 등급에 필요해요.", reuse: ["pms-plan"], diff: "구조는 비슷해요.", verify: true },
+    {
+      id: "mdr-psur", title: high ? "주기적 안전성 최신 보고서 (PSUR)" : "시판 후 감시 보고서",
+      status: cls === null ? "check" : "required",
+      reason: cls === null ? "등급이 정해지면 정해져요." : high ? "Class IIa 이상은 PSUR을 정해진 주기로 고쳐 써요. 주기는 등급마다 달라요." : "Class I은 PSUR 대신 시판 후 감시 보고서를 필요할 때 고쳐 써요.",
+      reuse: high ? ["psur"] : ["pms-report"], diff: "주기가 IVDR과 달라요.", verify: true,
+    },
+    { id: "mdr-sscp", title: "안전성·임상 성능 요약(SSCP)", status: cls === "III" ? "required" : cls === null ? "check" : "excluded", reason: cls === "III" ? "Class III 기기는 요약을 만들어 공개해요." : cls === null ? "등급이 정해지면 정해져요." : "Class III·이식형이 아니면 필요 없어요.", reuse: [], diff: "IVDR의 SSP에 해당해요.", verify: true },
+    { id: "mdr-doc", title: "EU 적합성 선언", status: "required", reason: "모든 등급에서 제조자가 선언해요.", reuse: ["declaration-of-conformity"], diff: "MDR 조항과 등급으로 고쳐 써요.", verify: true },
+    { id: "mdr-prrc", title: "규제 준수 책임자(PRRC) 지정", status: "required", reason: "제조자는 규제 준수 책임자를 둬야 해요.", reuse: [], diff: "IVDR과 같은 제도예요.", verify: true },
+  ];
+}

@@ -1,16 +1,25 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import { PageHeader } from "../PageHeader";
 import { AutoSteps } from "./AutoSteps";
 import { SpecField } from "./SpecField";
 import { mdrSections, fieldByPath } from "../../data/spec/fields";
 import { getAt } from "../../data/spec/validate";
+import { leafById } from "../../data/docTree";
 import { getSpec, replaceSpec, setSpecField, useSpec } from "../../hooks/useSpecStore";
 import { clearMdrConfirm, confirmMdr, mdrHash, useMdrConfirm } from "../../hooks/useMdrConfirm";
 import {
-  classifyMdrSw, exampleSamdSpec, MDR_RULES, MDR_RULES_REVIEWED, MDR_SOURCES, mdrConfirmable, mdrRoute, RULE11_TEXT, type MdrStatus,
+  classifyMdrSw, exampleSamdSpec, MDR_DOC_STATUS_LABEL, MDR_RULES, mdrDocSet, type MdrDocStatus, MDR_RULES_REVIEWED, MDR_SOURCES, mdrConfirmable, mdrRoute, RULE11_TEXT, type MdrStatus,
 } from "../../lib/mdr";
 
+const DOC_TONE: Record<MdrDocStatus, { fg: string; bg: string }> = {
+  required: { fg: "var(--text-on-color)", bg: "var(--text)" },
+  conditional: { fg: "var(--info)", bg: "var(--surface)" },
+  check: { fg: "var(--warning)", bg: "var(--warning-bg)" },
+  excluded: { fg: "var(--text-muted)", bg: "var(--surface)" },
+};
+const titleOf = (id: string) => leafById(id)?.title ?? id;
 const card = { borderColor: "var(--border)", boxShadow: "var(--shadow-card)", padding: "var(--s-6)" } as const;
 const STATUS: Record<MdrStatus, { label: string; fg: string; bg: string }> = {
   recommended: { label: "추천 — 사람이 확정", fg: "var(--success)", bg: "var(--success-bg)" },
@@ -28,6 +37,7 @@ export function MdrPage() {
   const spec = useSpec();
   const r = useMemo(() => classifyMdrSw(spec), [spec]);
   const route = useMemo(() => mdrRoute(r.value), [r.value]);
+  const docs = useMemo(() => mdrDocSet(spec, r.value), [spec, r.value]);
   const confirm = useMdrConfirm();
   const hash = mdrHash(spec);
   const stale = !!confirm && (confirm.mdrHash !== hash || confirm.value !== r.value);
@@ -125,6 +135,23 @@ export function MdrPage() {
                 ))}
               </ol>
               <p className="text-text-subtle" style={{ fontSize: "var(--t-xs)", marginTop: "var(--s-2)" }}>등급별 절차: {MDR_SOURCES.art52Classes.ref} — 2차 자료 기준이에요.</p>
+            </section>
+
+            <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="mdr-docs-title">
+              <h2 id="mdr-docs-title" className="font-extrabold text-text" style={{ fontSize: "var(--t-lg)" }}>필요한 문서 — IVDR과 다른 점</h2>
+              <p className="text-text-muted" style={{ fontSize: "var(--t-xs)", marginTop: 2 }}>IVDR용으로 만든 문서 중 다시 쓸 수 있는 것을 함께 보여 드려요. {r.value ? `Class ${r.value}${r.assumed.length ? "(가정)" : ""} 기준이에요.` : ""}</p>
+              <ul style={{ marginTop: "var(--s-2)" }}>
+                {docs.map((d) => (
+                  <li key={d.id} data-mdrdoc={d.id} data-status={d.status} className="grid items-start" style={{ gridTemplateColumns: "minmax(0,1fr) auto", gap: "4px var(--s-3)", padding: "10px 0", borderBottom: "1px dashed var(--border)" }}>
+                    <span className="font-semibold text-text min-w-0" style={{ fontSize: "var(--t-sm)" }}>{d.title} {d.verify && <VerifyBadge />}</span>
+                    <span className="rounded-full font-bold whitespace-nowrap" style={{ fontSize: "var(--t-xs)", padding: "2px 9px", color: DOC_TONE[d.status].fg, background: DOC_TONE[d.status].bg }}>{MDR_DOC_STATUS_LABEL[d.status]}</span>
+                    <p className="text-text-muted" style={{ fontSize: "var(--t-xs)", lineHeight: "var(--lh-base)", gridColumn: "1 / -1" }}>
+                      {d.reason} {d.diff}
+                      {d.reuse.length > 0 && <> · 다시 쓸 문서: {d.reuse.map((id, i) => <span key={id}>{i > 0 && ", "}<Link to={`/doc/${id}`} className="underline decoration-dotted">{titleOf(id)}</Link></span>)}</>}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             </section>
 
             <section className="rounded-[var(--r-lg)] border bg-bg" style={card} aria-labelledby="mdr-rule11-title">
