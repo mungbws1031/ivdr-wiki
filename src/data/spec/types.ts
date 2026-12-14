@@ -27,6 +27,10 @@ export type Environment = "home" | "near-patient" | "lab";
 export type Destination = "KR" | "EU" | "US" | "JP" | "SEA" | "ME" | "AU" | "other";
 export type ShipMode = "parcel" | "air" | "road";
 export type OuterMaterial = "corrugated" | "plastic" | "mixed";
+/** EU MDR 소프트웨어 — Rule 11의 두 갈래(결정 정보 / 생리 과정 감시)와 그 밖 */
+export type MdrSwPurpose = "decision" | "monitor" | "other";
+/** Rule 11 결정 정보 SW — 그 결정이 미칠 수 있는 영향 */
+export type MdrDecisionImpact = "death-irreversible" | "serious-surgery" | "other";
 
 export interface KitComponent {
   name: string;
@@ -126,6 +130,19 @@ export interface ProductSpec {
     target: Maybe<string>;
     differentiator: Maybe<string>;
     competitors: Competitor[];
+  };
+  /** EU MDR 소프트웨어 판정 — /auto/mdr 에서만 입력. IVDR 분류(specHash)에는 영향 없음. */
+  mdr: {
+    /** 하드웨어와 별개로 동작하는 독립 소프트웨어인가 */
+    standalone: Maybe<boolean>;
+    /** 하드웨어 기기를 구동하거나 기기 사용에 영향을 주나 (Annex VIII 3.3) */
+    drivesDevice: Maybe<boolean>;
+    /** 인체 유래 검체를 검사해 얻은 정보만 다루나 (그렇다면 IVDR 대상일 수 있음) */
+    specimenInfo: Maybe<boolean>;
+    purpose: Maybe<MdrSwPurpose>;
+    decisionImpact: Maybe<MdrDecisionImpact>;
+    /** 생명 징후를 감시하고, 그 변화가 환자에게 즉각 위험이 될 수 있나 */
+    vitalImmediateDanger: Maybe<boolean>;
   };
   /** 운송·포장 — /auto/transport 에서만 입력. 분류(specHash)에는 영향 없음. */
   /** 제품 기획 — 개발 시작일·목표 판매일(YYYY-MM-DD), 사람이 고친 항목별 기간(개월) */

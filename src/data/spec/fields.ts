@@ -371,6 +371,37 @@ export const transportSections: FieldSection[] = [
 
 /** /auto 의 기본 스펙 필드 (진행률·미입력 집계 대상). */
 /** 제품 기획 화면(/auto/start)에서만 입력 — /auto 진행률·미입력 집계에서 뺀다 */
+/** EU MDR 소프트웨어 — /auto/mdr 화면에서만 입력 (진행률·IVDR 분류와 별개) */
+export const mdrSections: FieldSection[] = [
+  {
+    id: "mdr-sw",
+    title: "EU MDR 소프트웨어",
+    desc: "체외진단이 아닌 의료기기 소프트웨어(SaMD)의 등급을 Annex VIII Rule 11로 추천해요.",
+    fields: [
+      { path: "mdr.specimenInfo", label: "사람 몸에서 채취한 검체(혈액·소변 등)를 검사한 정보만 다루나요?", help: "그렇다면 MDR이 아니라 IVDR(체외진단) 대상일 수 있어요.", kind: "tri", options: YES_NO_TRI, usedBy: [] },
+      { path: "mdr.standalone", label: "하드웨어와 따로 동작하는 독립 소프트웨어인가요?", help: "예: 스마트폰 앱, PC 프로그램, 클라우드 서비스", kind: "tri", options: YES_NO_TRI, usedBy: [] },
+      { path: "mdr.drivesDevice", label: "다른 의료기기(하드웨어)를 움직이거나 그 사용에 영향을 주나요?", help: "그렇다면 그 기기와 같은 등급으로 볼 수 있어요.", kind: "tri", options: YES_NO_TRI, usedBy: [] },
+      {
+        path: "mdr.purpose", label: "소프트웨어가 하는 일", kind: "select", usedBy: [],
+        options: [
+          { value: "decision", label: "진단·치료 결정에 쓰는 정보를 줘요" },
+          { value: "monitor", label: "몸의 생리 과정을 감시해요" },
+          { value: "other", label: "그 밖의 일이에요" },
+        ],
+      },
+      {
+        path: "mdr.decisionImpact", label: "그 결정이 잘못되면 생길 수 있는 가장 큰 영향", help: "진단·치료 결정 정보를 줄 때만 답해요.", kind: "select", usedBy: [],
+        options: [
+          { value: "death-irreversible", label: "사망이나 회복할 수 없는 건강 악화" },
+          { value: "serious-surgery", label: "심각한 건강 악화나 수술" },
+          { value: "other", label: "그보다 가벼운 영향" },
+        ],
+      },
+      { path: "mdr.vitalImmediateDanger", label: "생명 징후를 감시하고, 그 값의 변화가 환자에게 즉각 위험이 될 수 있나요?", help: "생리 과정을 감시할 때만 답해요. 예: 심장 박동·호흡", kind: "tri", options: YES_NO_TRI, usedBy: [] },
+    ],
+  },
+];
+
 export const planFields: FieldDef[] = [
   { path: "plan.startDate", label: "개발 시작일", kind: "text", optional: true, usedBy: ["conformity-route-plan"], help: "YYYY-MM-DD" },
   { path: "plan.launchDate", label: "목표 판매일", kind: "text", optional: true, usedBy: ["conformity-route-plan"], help: "YYYY-MM-DD" },
@@ -405,5 +436,6 @@ export const marketFields: FieldDef[] = marketSections.flatMap((s) => s.fields);
 export const allSpecFields: FieldDef[] = specSections.flatMap((s) => s.fields);
 export const transportFields: FieldDef[] = transportSections.flatMap((s) => s.fields);
 /** 가져오기 검증·경로 조회용 — 운송 필드까지 전부. */
-export const everySpecField: FieldDef[] = [...allSpecFields, ...transportFields, ...planFields, ...marketFields];
+export const mdrFields: FieldDef[] = mdrSections.flatMap((s) => s.fields);
+export const everySpecField: FieldDef[] = [...allSpecFields, ...transportFields, ...planFields, ...marketFields, ...mdrFields];
 export const fieldByPath = (path: string): FieldDef | undefined => everySpecField.find((f) => f.path === path);
