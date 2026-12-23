@@ -1,3 +1,4 @@
+import { Map as MapIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSpec } from "../../hooks/useSpecStore";
 
@@ -33,6 +34,11 @@ export function AutoSteps({ current }: { current: StepPath }) {
   return (
     <nav aria-label="자동작성 단계" className="flex flex-col" style={{ gap: 8 }}>
       <ol className="flex items-center overflow-x-auto" style={{ gap: 6, scrollbarWidth: "none" }}>
+        <li className="shrink-0">
+          <Link to="/auto/quest" aria-label="퀘스트 지도" className="inline-flex items-center rounded-full font-bold" style={{ gap: 6, padding: "6px 14px", minHeight: 40, fontSize: "var(--t-sm)", background: "#ffc928", color: "#4b3b63" }}>
+            <MapIcon size={16} aria-hidden /> 지도
+          </Link>
+        </li>
         {groups.map((g, i) => {
           const on = g.id === active.id;
           return (

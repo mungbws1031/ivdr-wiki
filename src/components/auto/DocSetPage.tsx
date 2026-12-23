@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, ShieldCheck } f
 import { PageHeader } from "../PageHeader";
 import { WithTerms } from "../Term";
 import { AutoSteps } from "./AutoSteps";
+import { CountryBanner } from "./quest/CountryBanner";
 import { docTree } from "../../data/docTree";
 import { AssumptionBanner, Chip, FieldLink, STATUS_META } from "./AutoUi";
 import { completion, specHash } from "../../data/spec/validate";
@@ -88,6 +89,7 @@ export function DocSetPage() {
         <header className="flex flex-col" style={{ gap: "var(--s-3)", marginBottom: "var(--s-6)" }}>
           <AutoSteps current="/auto/docs" />
           <AssumptionBanner assumed={assumed} assumeOn={assumeOn} />
+          <CountryBanner market="EU" name="유럽" />
           <h1 className="font-extrabold text-text" style={{ fontSize: "var(--t-2xl)", lineHeight: "var(--lh-tight)", marginTop: "var(--s-2)" }}>분류·문서 세트</h1>
           <p className="text-text-muted" style={{ fontSize: "var(--t-base)", maxWidth: 720 }}>
             제품 정보로 IVDR 클래스를 추천해요. 문서 {set.length}개가 이 제품에 필요한지도 이유와 함께 알려 줘요.

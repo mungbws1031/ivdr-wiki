@@ -125,7 +125,7 @@ function price(s: ProductSpec): MarketDim {
   };
 }
 
-const EVIDENCE_FIELDS: { path: string; label: string; ok: (s: ProductSpec) => boolean }[] = [
+export const EVIDENCE_FIELDS: { path: string; label: string; ok: (s: ProductSpec) => boolean }[] = [
   { path: "market.tam", label: "전체 시장(TAM)·출처", ok: (s) => s.market.tam !== null && !!s.market.tamSource?.trim() },
   { path: "market.sam", label: "목표 시장(SAM)·출처", ok: (s) => s.market.sam !== null && !!s.market.samSource?.trim() },
   { path: "market.sharePct", label: "목표 점유율", ok: (s) => s.market.sharePct !== null },

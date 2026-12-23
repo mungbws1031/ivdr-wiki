@@ -8,6 +8,7 @@ import { concepts } from "../data/concepts";
 import { getSpec } from "../hooks/useSpecStore";
 import { completion } from "../data/spec/validate";
 import { StorageNote } from "./StorageNote";
+import { COUNTRY_ART } from "./auto/quest/countryArt";
 
 export function CertHub() {
   const ivdrProgress = useProgress("ivdr");
@@ -51,6 +52,20 @@ export function CertHub() {
             새 제품이면 한 줄 설명으로 시작하고, 이미 진행 중이면 인증별 여정에서 이어 써 주세요.
           </p>
         </header>
+
+        {/* 퀘스트 지도 입구 */}
+        <Link to="/auto/quest" className="block overflow-hidden rounded-[var(--r-lg)]" style={{ marginBottom: "var(--s-4)", background: "#ffc928", color: "#4b3b63" }}>
+          <span className="grid grid-cols-3" aria-hidden>
+            {(["KR", "EU", "US"] as const).map((m) => <img key={m} src={COUNTRY_ART[m]} alt="" width={1120} height={480} className="block w-full" style={{ height: "clamp(96px, 17vw, 190px)", objectFit: "cover", objectPosition: "50% 45%" }} />)}
+          </span>
+          <span className="flex flex-wrap items-center justify-between" style={{ gap: "var(--s-3)", padding: "var(--s-4) var(--s-6)" }}>
+            <span className="flex flex-col" style={{ gap: 2 }}>
+              <span className="font-extrabold" style={{ fontSize: "var(--t-xl)", lineHeight: "var(--lh-tight)" }}>인증 퀘스트로 시작하기</span>
+              <span className="font-semibold" style={{ fontSize: "var(--t-sm)" }}>처음부터 제출 준비까지, 용사와 함께 나라별 관문을 하나씩 지나가요.</span>
+            </span>
+            <span className="inline-flex items-center font-bold rounded-[var(--r-md)]" style={{ minHeight: 44, padding: "0 20px", background: "#4b3b63", color: "#fff", fontSize: "var(--t-sm)" }}>모험 떠나기</span>
+          </span>
+        </Link>
 
         {/* 두 갈래 입구 — 새 제품(자동작성) / 인증별 여정 */}
         <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: "var(--s-4)", marginBottom: "40px" }}>
