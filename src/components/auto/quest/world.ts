@@ -1,7 +1,8 @@
 // 퀘스트 세계 — 바다 위 섬을 잇는 길, 장소, 용사. React는 createWorld가 돌려주는 손잡이만 쓴다.
 import * as THREE from "three";
 import type { QuestId, QuestState } from "../../../lib/quest";
-import { box, cone, cyl, dispose, Kit, painted, pine, plate, rb, sph, starPts, tor, tree } from "./kit";
+import { waterShader, box, cone, cyl, dispose, Kit, painted, pine, plate, rb, sph, starPts, tor, tree } from "./kit";
+import { decorate } from "./decor";
 import { flagMesh } from "./flags";
 import { makeGuide, makeNpc, type Npc } from "./npc";
 import { PLACES, type PlaceId } from "./places";
@@ -27,7 +28,7 @@ function scenery(): Kit {
   const k = new Kit();
   // 섬: 모래 테두리 + 풀밭
   const land = (x: number, z: number, rx: number, rz: number, c: string) => {
-    k.add(cyl(1, 0.94, 0.5, 40), "#f4e0b8", x, -0.36, z, 0, 0, 0, [rx + 0.34, 1, rz + 0.34]).add(cyl(1, 1, 0.16, 40), c, x, -0.09, z, 0, 0, 0, [rx, 1, rz]);
+    k.add(cyl(1, 0.94, 0.5, 84), "#f4e0b8", x, -0.36, z, 0, 0, 0, [rx + 0.34, 1, rz + 0.34]).add(cyl(1, 1, 0.16, 84), c, x, -0.09, z, 0, 0, 0, [rx, 1, rz]);
   };
   land(0, -8.5, 5.2, 10.5, "#bfe0a4");
   land(0, -64.6, 5.3, 13.6, "#c6e2ae");
@@ -70,6 +71,7 @@ function scenery(): Kit {
   for (const [x, z, c] of [[8.2, -30, "#ff9fb8"], [-8.4, -22, "#ffd25a"], [8.4, -39, "#8fd0f0"], [-8.2, -44.5, "#c9a2e8"]] as const) {
     k.add(sph(0.7, 12), "#b57a48", x, -0.25, z, 0, 0.4, 0, [1.5, 0.55, 0.65]).add(cyl(0.04, 0.04, 1.7, 7), "#7a4b28", x, 0.8, z).add(plate([[0, 0], [0.9, 0.1], [0.05, 1.35]], 0.05), c, x + 0.06, 0.32, z, 0, 0.3).add(plate([[0, 0], [-0.6, 0.1], [-0.05, 1.1]], 0.05), "#ffffff", x - 0.06, 0.32, z, 0, 0.3);
   }
+  decorate(k, SPOT);
   return k;
 }
 const PI2 = Math.PI / 2;
@@ -92,7 +94,7 @@ export function makeHero(): { root: THREE.Group; pose: (t: number, walking: bool
   k.add(plate(starPts(0.09), 0.06), "#ffd25a", 0, 1.25, 0.39);
   body.add(k.build());
   const face = new Kit();
-  for (const s of [-1, 1]) face.glow(sph(0.055, 9), "#3b2f45", s * 0.135, 1.03, 0.325, 0, 0, 0, [0.85, 1.25, 0.6]).glow(sph(0.018, 6), "#ffffff", s * 0.135 + 0.018, 1.06, 0.362).glow(sph(0.055, 8), "#ffb0b6", s * 0.23, 0.94, 0.265, 0, 0, 0, [1.1, 0.6, 0.5]);
+  for (const s of [-1, 1]) face.glow(sph(.07,10),"#4a2f2a",s*.14,1.02,.315,0,0,0,[.85,1.2,.6]).glow(sph(.05,8),"#8a5238",s*.14,.995,.334,0,0,0,[.8,.9,.5]).glow(sph(.026,7),"#ffffff",s*.14+.02,1.055,.36).glow(sph(.013,6),"#ffffff",s*.14-.02,.985,.366).glow(sph(.065,8),"#ff9fae",s*.235,.925,.262,0,0,0,[1.15,.62,.5]).glow(box(.07,.014,.02),"#8a5a4a",s*.14,1.135,.335,0,0,s*.06);
   face.glow(tor(0.045, 0.012, Math.PI), "#b04a5e", 0, 0.945, 0.345, 0, 0, Math.PI);
   body.add(face.build());
   const limb = (f: (q: Kit) => void, x: number, y: number) => { const g = new THREE.Group(), q = new Kit(); f(q); g.add(q.build()); g.position.set(x, y, 0); body.add(g); return g; };
@@ -120,7 +122,7 @@ export function makeHero(): { root: THREE.Group; pose: (t: number, walking: bool
 }
 
 function marker(kind: "!" | "✓" | "…"): THREE.Mesh {
-  const color = { "!": "#ffc928", "✓": "#59c88b", "…": "#cfc6de" }[kind];
+  const color = { "!": "#ffd05c", "✓": "#7cbf72", "…": "#d9ccc0" }[kind];
   const m = painted(0.72, 0.72, (c, W) => {
     c.fillStyle = INK; c.beginPath(); c.arc(W / 2, W / 2, W * 0.48, 0, 7); c.fill();
     c.fillStyle = color; c.beginPath(); c.arc(W / 2, W / 2, W * 0.41, 0, 7); c.fill();
@@ -132,7 +134,7 @@ function marker(kind: "!" | "✓" | "…"): THREE.Mesh {
   }, 200);
   return m;
 }
-const INK = "#4b3b63";
+const INK = "#5b4034";
 
 export interface World {
   setStates(s: Record<QuestId, QuestState>, current: QuestId): void;
@@ -160,10 +162,10 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
   R.setPixelRatio(dpr);
   R.shadowMap.enabled = true;
   const S = new THREE.Scene();
-  S.fog = new THREE.Fog("#ffe9f3", 30, 72);
+  S.fog = new THREE.Fog("#e9f3ea", 34, 84);
   const cam = new THREE.PerspectiveCamera(38, 1, 0.5, 160);
-  S.add(new THREE.HemisphereLight("#fff6fc", "#e6d6f8", 2.26));
-  const sun = new THREE.DirectionalLight("#fff0dc", 1.65);
+  S.add(new THREE.HemisphereLight("#fffaf2", "#d9c4c0", 2.15));
+  const sun = new THREE.DirectionalLight("#ffefd2", 1.75);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 16, bottom: -16, near: 1, far: 60 });
@@ -171,13 +173,14 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
   S.add(sun, sun.target);
 
   // 하늘·바다·구름
-  const sky = painted(2, 2, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#a9dcfa"); g.addColorStop(0.55, "#d9effd"); g.addColorStop(1, "#ffe9f3"); c.fillStyle = g; c.fillRect(0, 0, W, H); }, 64);
+  const sky = painted(2, 2, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0,"#8fd3e8"),g.addColorStop(.5,"#c9ecee"),g.addColorStop(1,"#fff1de"),c.fillStyle=g,c.fillRect(0,0,W,H);for(let q=0;q<26;q++){const x=(q*47)%128,y=(q*29)%80,s=14+q*7%22,G=c.createRadialGradient(x,y,s*.3,x,y,s),k=q%2?"255,255,255":"140,205,225";G.addColorStop(0,`rgba(${k},.2)`),G.addColorStop(.85,`rgba(${k},.13)`),G.addColorStop(1,`rgba(${k},0)`),c.fillStyle=G,c.fillRect(0,0,W,H)}}, 64);
   S.background = (sky.material as THREE.MeshBasicMaterial).map;
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 180), new THREE.MeshBasicMaterial({ color: "#a5dcf0" }));
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 180), new THREE.MeshBasicMaterial({ color: "#62c4cf" }));
+  sea.material.onBeforeCompile = waterShader;
   sea.rotation.x = -PI2; sea.position.set(0, -0.5, -40);
   S.add(sea);
   const wk = new Kit();
-  for (let i = 0; i < 130; i++) { const x = ((i * 37) % 53) - 26, z = 6 - ((i * 23) % 92); wk.glow(rb(0.7 + (i % 3) * 0.35, 0.07, 0.02, 0.03), "#d4f1fa", x, 0, z, PI2); }
+  for (let i = 0; i < 130; i++) { const x = ((i * 37) % 53) - 26, z = 6 - ((i * 23) % 92); wk.glow(rb(0.7 + (i % 3) * 0.35, 0.07, 0.02, 0.03), "#d8f6f3", x, 0, z, PI2); }
   const waves = wk.build();
   waves.position.y = -0.48;
   S.add(waves);
@@ -190,11 +193,11 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
     clouds.push(c);
     S.add(c);
   }
-  const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshBasicMaterial({ color: "#ffb3cb", side: THREE.DoubleSide }), 46);
+  const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.08), new THREE.MeshBasicMaterial({ color: "#ffb9c9", side: THREE.DoubleSide }), 46);
   petals.frustumCulled = false;
   S.add(petals);
 
-  S.add(scenery().build());
+  for (const part of scenery().split(4, (z) => (2 - z) / 20)) S.add(part.build());
 
   // 장소
   const holders = {} as Record<PlaceId, { root: THREE.Group; art: THREE.Object3D | null; mark: THREE.Mesh | null; state: QuestState | null; npc?: Npc; flag?: THREE.Mesh }>;
@@ -224,7 +227,7 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
     guides[g] = n;
     S.add(n.root);
   }
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 32), new THREE.MeshBasicMaterial({ color: "#ffc928" }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 32), new THREE.MeshBasicMaterial({ color: "#ffb84d" }));
   ring.rotation.x = PI2; ring.position.y = 0.07;
   S.add(ring);
 
@@ -388,7 +391,7 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
           if (mist) {
             // 발밑 안개
             const fog = new Kit();
-            for (let i = 0; i < 9; i++) fog.glow(sph(0.42 + (i % 3) * 0.13, 10), "#f7f9ff", -1.7 + i * 0.42, 0.18, 0.55 + Math.sin(i * 2) * 0.35, 0, 0, 0, [1.2, 0.7, 0.8]);
+            for (let i = 0; i < 9; i++) fog.glow(sph(0.42 + (i % 3) * 0.13, 10), "#fffaf2", -1.7 + i * 0.42, 0.18, 0.55 + Math.sin(i * 2) * 0.35, 0, 0, 0, [1.2, 0.7, 0.8]);
             art.add(fog.build());
           }
           const npc = makeNpc(id, mist ? 0.62 : 0), [nx, nz] = npcAt(id);
@@ -432,11 +435,11 @@ export function renderPostcard(canvas: HTMLCanvasElement, id: Market, W: number,
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   R.setPixelRatio(1); R.setSize(W, H, false); R.shadowMap.enabled = true;
   const S = new THREE.Scene(), cam = new THREE.PerspectiveCamera(21, W / H, 0.5, 90);
-  const sky = painted(2, 2, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#a9dcfa"); g.addColorStop(0.6, "#dcf0fd"); g.addColorStop(1, "#ffe9f3"); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 64);
+  const sky = painted(2, 2, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#8fd3e8"); g.addColorStop(0.6, "#c9ecee"); g.addColorStop(1, "#fff1de"); c.fillStyle = g; c.fillRect(0, 0, w, h); }, 64);
   S.background = (sky.material as THREE.MeshBasicMaterial).map;
-  S.fog = new THREE.Fog("#ffe9f3", 20, 60);
-  S.add(new THREE.HemisphereLight("#fff6fc", "#e6d6f8", 2.26));
-  const sun = new THREE.DirectionalLight("#fff0dc", 1.65);
+  S.fog = new THREE.Fog("#fff1de", 20, 60);
+  S.add(new THREE.HemisphereLight("#fffaf2", "#d9c4c0", 2.15));
+  const sun = new THREE.DirectionalLight("#ffefd2", 1.75);
   sun.position.set(-6, 11, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.04; sun.shadow.bias = -0.0006;
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -6, near: 1, far: 40 });
   S.add(sun);
