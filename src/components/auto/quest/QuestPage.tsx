@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Home, ScrollText, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Home, Info, MessageCircle, ScrollText, X } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSpec, setSpecField } from "../../../hooks/useSpecStore";
 import { currentQuest, MARKET_NAME, MARKETS, newlyDone, objectiveDone, questProgress, type Market, type Quest, type QuestId, type QuestState } from "../../../lib/quest";
+import { GUIDE_NAME, GUIDES, guideToMeet, TALK, type Guide } from "../../../lib/questTalk";
+import type { CertKey } from "../../../lib/certInfo";
 import { COUNTRY_ART } from "./countryArt";
+import { InfoDesk } from "./InfoDesk";
+import type { PlaceId } from "./places";
 import "./quest.css";
 import { useQuests } from "./useQuests";
 import type { World } from "./world";
@@ -17,6 +21,20 @@ function readSeen(): string[] | null {
     return null;
   }
 }
+
+/** 이미 만난 길잡이 — 새 지역에서 처음 한 번만 먼저 말을 건다 */
+const MET_KEY = "ivdr-quest-met";
+function readMet(): string[] {
+  try {
+    const x = JSON.parse(localStorage.getItem(MET_KEY) ?? "[]");
+    return Array.isArray(x) ? x : [];
+  } catch {
+    return [];
+  }
+}
+
+interface Talk { key: string; who: string; lines: string[]; i: number; /** 길잡이와 이야기한 뒤 갈 곳 */ then?: QuestId }
+const guideTalk = (g: Guide, then?: QuestId): Talk => ({ key: g.id, who: GUIDE_NAME, lines: g.lines, i: 0, then });
 
 const REGIONS: { name: string; ids: QuestId[] }[] = [
   { name: "시작 마을", ids: ["guild", "worldmap", "market", "smith"] },
@@ -42,16 +60,48 @@ export function QuestPage() {
   const [sel, setSel] = useState<QuestId>(() => { const at = params.get("at"); return quests.find((q) => q.id === at)?.id ?? now.id; });
   const [log, setLog] = useState(false);
   const [no3d, setNo3d] = useState(false);
+  const met = useRef<string[]>(readMet());
+  // 처음 온 사람에게는 길잡이 토끼가 먼저 인사한다. 나라 화면에서 바로 온 경우는 그 자리로.
+  const [talk, setTalk] = useState<Talk | null>(() => { const g = params.get("at") ? null : guideToMeet(sel, met.current); return g ? guideTalk(g, sel) : null; });
+  // 안내소 — 어느 나라 설명을 펴 두었는지. walked면 안내소까지 걸어가 있다.
+  const [info, setInfo] = useState<{ key: CertKey | null; walked: boolean } | null>(null);
   const [win, setWin] = useState<Quest[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null), world = useRef<World | null>(null), tags = useRef<Record<string, HTMLButtonElement | null>>({});
   const sheet = useRef<HTMLElement>(null), listBtn = useRef<HTMLButtonElement>(null), closeBtn = useRef<HTMLButtonElement>(null);
   const quest = quests.find((q) => q.id === sel)!;
   const idx = quests.indexOf(quest);
   const states = useMemo(() => Object.fromEntries(quests.map((q) => [q.id, q.state])) as Record<QuestId, QuestState>, [quests]);
-  const latest = useRef({ states, now: now.id, sel });
-  latest.current = { states, now: now.id, sel };
+  const latest = useRef({ states, now: now.id, sel, talk });
+  latest.current = { states, now: now.id, sel, talk };
 
-  const pick = useCallback((id: QuestId) => { setSel(id); setLog(false); world.current?.go(id); }, []);
+  const pick = useCallback((id: PlaceId) => {
+    setLog(false);
+    if (id === "info") {
+      setTalk(null);
+      setInfo({ key: null, walked: true });
+      world.current?.go("info");
+      return;
+    }
+    setInfo(null);
+    const g = guideToMeet(id, met.current);
+    if (g) { setTalk(guideTalk(g, id)); world.current?.goGuide(g.id); return; }
+    setTalk(null); setSel(id); world.current?.go(id);
+  }, []);
+  const meet = useCallback((gid: string) => {
+    const g = GUIDES.find((x) => x.id === gid);
+    if (g) { setInfo(null); setTalk(guideTalk(g, latest.current.talk?.then ?? latest.current.sel)); world.current?.goGuide(gid); }
+  }, []);
+  const closeInfo = () => { if (info?.walked) pick(sel); else setInfo(null); };
+  const endTalk = () => {
+    if (!talk) return;
+    setTalk(null);
+    if (!talk.then) return;
+    if (!met.current.includes(talk.key)) {
+      met.current = [...met.current, talk.key];
+      try { localStorage.setItem(MET_KEY, JSON.stringify(met.current)); } catch { /* 다음에 다시 인사할 뿐 */ }
+    }
+    setSel(talk.then); world.current?.go(talk.then);
+  };
   const inset = useCallback(() => {
     const wide = window.matchMedia("(min-width: 960px)").matches;
     world.current?.setInset(wide ? 316 : 0, (sheet.current?.offsetHeight ?? 0) * (wide ? 0.7 : 1));
@@ -65,6 +115,7 @@ export function QuestPage() {
       w = createWorld(canvas.current, {
         calm: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
         onPick: pick,
+        onGuide: meet,
         onLabels: (p) => {
           for (const [id, el] of Object.entries(tags.current)) {
             if (!el) continue;
@@ -76,13 +127,17 @@ export function QuestPage() {
       });
       world.current = w;
       w.setStates(latest.current.states, latest.current.now);
-      w.go(latest.current.sel, true);
+      const t0 = latest.current.talk;
+      if (t0?.then) w.goGuide(t0.key, true); else w.go(latest.current.sel, true);
+      w.setTalking(t0?.key ?? null);
       inset();
     }).catch(() => { if (!dead) setNo3d(true); });
     return () => { dead = true; w?.destroy(); world.current = null; };
-  }, [pick, inset]);
+  }, [pick, meet, inset]);
 
+  const speaker = info ? (info.walked ? "info" : sel) : talk?.key ?? null;
   useEffect(() => { world.current?.setStates(states, now.id); }, [states, now.id]);
+  useEffect(() => { world.current?.setTalking(speaker); }, [speaker]);
   useLayoutEffect(() => {
     if (!sheet.current) return;
     const ro = new ResizeObserver(inset);
@@ -111,8 +166,10 @@ export function QuestPage() {
     <main className="qw" onKeyDown={(e) => { if (e.key === "Escape" && log) closeLog(); }}>
       {!no3d && <canvas ref={canvas} aria-hidden />}
       {!no3d && quests.map((q) => (
-        <button key={q.id} type="button" hidden tabIndex={-1} aria-hidden ref={(el) => { tags.current[q.id] = el; }} data-state={q.state} aria-current={q.id === sel} className="qw-tag jua" onClick={() => pick(q.id)}>{q.place}</button>
+        <button key={q.id} type="button" hidden tabIndex={-1} aria-hidden ref={(el) => { tags.current[q.id] = el; }} data-state={q.state} aria-current={q.id === sel && !talk?.then && !info?.walked} className="qw-tag jua" onClick={() => pick(q.id)}>{q.place}</button>
       ))}
+
+      {!no3d && <button type="button" hidden tabIndex={-1} aria-hidden ref={(el) => { tags.current.info = el; }} aria-current={!!info?.walked} className="qw-tag jua" onClick={() => pick("info")}>안내소</button>}
 
       <div className="qw-top">
         <Link to="/" className="qw-pill" aria-label="인증 홈으로"><Home size={21} aria-hidden /></Link>
@@ -131,11 +188,18 @@ export function QuestPage() {
             <section key={r.name}>
               <h3 className="jua">{r.name}</h3>
               <ul>
+                {r.ids[0] === "KR" && (
+                  <li>
+                    <button type="button" aria-current={!!info?.walked} onClick={() => pick("info")}>
+                      <span className="qw-dot" data-state="info" aria-hidden>i</span><strong>안내소</strong><em>결정 방식과 바뀌는 주기</em>
+                    </button>
+                  </li>
+                )}
                 {r.ids.map((id) => {
                   const q = quests.find((x) => x.id === id)!, o = q.objectives[0];
                   return (
                     <li key={id}>
-                      <button type="button" aria-current={id === sel} onClick={() => pick(id)}>
+                      <button type="button" aria-current={id === sel && !info?.walked} onClick={() => pick(id)}>
                         <span className="qw-dot" data-state={q.state} aria-hidden>{GLYPH[q.state]}</span>
                         <strong>{isMarket(id) ? MARKET_NAME[id] : q.title}</strong>
                         <em>{q.id === now.id && q.state === "open" ? "지금" : q.state === "open" && o && o.total > 1 ? `${o.done}/${o.total}` : q.optional && q.state === "open" ? "선택" : STATE_KO[q.state]}</em>
@@ -153,12 +217,32 @@ export function QuestPage() {
         <div className="qw-win jua" role="status"><b>퀘스트 완료!</b>{win.length === 1 ? win[0].title : `${win[0].title} 외 ${win.length - 1}개`}</div>
       )}
 
-      <section ref={sheet} className="qw-sheet" aria-label={`${quest.place} 퀘스트`}>
+      <section ref={sheet} className="qw-sheet" data-info={!!info?.key} aria-label={info ? "안내소" : talk ? `${talk.who}의 설명` : `${quest.place} 퀘스트`}>
+        {info ? (
+          <InfoDesk cert={info.key} onCert={(key) => setInfo({ ...info, key })} onClose={closeInfo} backTo={quest.place} />
+        ) : talk ? (
+          <>
+            <span className="qw-who jua">{talk.who}</span>
+            <div className="qw-scroll qw-talk" aria-live="polite">
+              <p key={`${talk.key}${talk.i}`}>{talk.lines[talk.i]}</p>
+              <div className="qw-steps" aria-label={`${talk.lines.length}마디 중 ${talk.i + 1}번째`}>{talk.lines.map((l, i) => <i key={l} data-on={i <= talk.i} />)}</div>
+            </div>
+            <div className="qw-act">
+              {talk.i > 0 && <button type="button" className="qw-pill" aria-label="앞 이야기" onClick={() => setTalk({ ...talk, i: talk.i - 1 })}><ChevronLeft size={22} aria-hidden /></button>}
+              {talk.i < talk.lines.length - 1
+                ? <><button type="button" className="qw-pill jua" onClick={endTalk}>건너뛰기</button><button type="button" className="qw-go jua" onClick={() => setTalk({ ...talk, i: talk.i + 1 })}>다음</button></>
+                : <button type="button" className="qw-go jua" onClick={endTalk}>{talk.then ? `다음 장소: ${quests.find((q) => q.id === talk.then)!.place}` : "알겠어요"}</button>}
+            </div>
+          </>
+        ) : (
+          <>
         <span className="qw-who jua">{quest.who}</span>
         <div className="qw-scroll" key={quest.id}>
           <div className="qw-place">{quest.place}{quest.optional ? " (선택 퀘스트)" : ""}</div>
           <h2 className="jua">{quest.title}</h2>
           <p className="qw-line">{closed ? `아직 안개에 싸인 나라예요. ${MARKET_NAME[quest.id as Market]}에서도 팔 생각이면 안개를 걷어 주세요.` : quest.line}</p>
+          <button type="button" className="qw-ask" onClick={() => setTalk({ key: quest.id, who: quest.who, lines: TALK[quest.id], i: 0 })}><MessageCircle size={18} aria-hidden /> 이게 뭐예요? 설명 듣기</button>
+          {isMarket(quest.id) && <button type="button" className="qw-ask" onClick={() => setInfo({ key: quest.id as Market, walked: false })}><Info size={18} aria-hidden /> 어떻게 결정되고 언제 바뀌나요?</button>}
           {quest.id === "worldmap" && (
             <div className="qw-lands" role="group" aria-label="출시할 나라">
               {MARKETS.map((m) => {
@@ -192,6 +276,8 @@ export function QuestPage() {
             : <Link to={quest.links[0].to} className="qw-go jua">{quest.links[0].label}</Link>}
           <button type="button" className="qw-pill" aria-label="다음 장소" disabled={idx === quests.length - 1} onClick={() => pick(quests[idx + 1].id)}><ChevronRight size={22} aria-hidden /></button>
         </div>
+          </>
+        )}
       </section>
     </main>
   );

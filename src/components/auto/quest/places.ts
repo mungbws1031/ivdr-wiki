@@ -4,6 +4,9 @@ import { box, cone, cyl, door, gable, hanok, Kit, pine, plate, pot, rb, sph, sta
 import { MAPLE } from "./flags";
 import * as THREE from "three";
 
+/** 퀘스트 장소와, 퀘스트는 아니지만 들를 수 있는 안내소 */
+export type PlaceId = QuestId | "info";
+
 export interface Place {
   build: (k: Kit) => void;
   /** 땅 색 */
@@ -39,7 +42,25 @@ function shell(k: Kit, x: number, y: number, z: number, s: number, ry: number): 
   k.add(g, "#ffffff", x, y, z, 0, ry, 0, [s, s, s]);
 }
 
-export const PLACES: Record<QuestId, Place> = {
+export const PLACES: Record<PlaceId, Place> = {
+  info: {
+    ground: "#bfe6e2", top: 3.9,
+    build(k) {
+      // 둥근 안내소: 창구, 줄무늬 차양, 지붕 위 i 표지
+      k.add(cyl(1.16, 1.2, 1.7, 28), "#fff6e6", 0, 0.85, -0.6).add(cyl(1.26, 1.3, 0.24, 28), "#7fb8b2", 0, 0.12, -0.6);
+      for (let i = 0; i < 12; i++) k.add(new THREE.ConeGeometry(1.4, 1.1, 4, 1, false, (i * PI) / 6, PI / 6), i % 2 ? "#fff3de" : "#3f9a8c", 0, 2.32, -0.6);
+      k.add(cyl(1.42, 1.42, 0.1, 28), "#fff3de", 0, 1.74, -0.6);
+      k.add(cyl(0.09, 0.09, 0.4, 10), "#a8713f", 0, 2.8, -0.6).add(cyl(0.46, 0.46, 0.16, 26), "#ffd25a", 0, 3.25, -0.6, PI / 2);
+      k.add(rb(0.14, 0.34, 0.08, 0.04), "#4b3b63", 0, 3.16, -0.49).add(sph(0.085, 10), "#4b3b63", 0, 3.45, -0.48);
+      k.add(rb(1.3, 0.72, 0.12, 0.06), "#5b4a75", 0, 1.12, 0.5).add(box(1.6, 0.14, 0.42), "#c98d58", 0, 0.7, 0.66);
+      for (let i = 0; i < 6; i++) k.add(box(0.27, 0.06, 0.5), i % 2 ? "#ffffff" : "#ff8fa8", -0.675 + i * 0.27, 1.6, 0.72, 0.35);
+      // 달력(바뀌는 주기)과 안내 책자
+      k.add(rb(0.62, 0.7, 0.1, 0.05), "#ffffff", -1.5, 1.1, 0.3, 0, 0.25).add(box(0.62, 0.18, 0.12), "#e8486a", -1.5, 1.38, 0.3, 0, 0.25).add(cyl(0.05, 0.05, 0.8, 8), "#8a5a34", -1.5, 0.4, 0.28);
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) k.add(box(0.1, 0.1, 0.03), r === 1 && c === 1 ? "#ffc928" : "#cfd8ee", -1.68 + c * 0.18, 1.14 - r * 0.18, 0.4 - c * 0.045, 0, 0.25);
+      for (const [x, c] of [[-0.45, "#6fa8dc"], [-0.2, "#ffd25a"], [0.05, "#8cc47a"]] as const) k.add(box(0.16, 0.24, 0.04), c, x, 0.88, 0.74, -0.25);
+      pot(k, 1.45, 0.35);
+    },
+  },
   guild: {
     ground: "#a9d48f", top: 3.7,
     build(k) {

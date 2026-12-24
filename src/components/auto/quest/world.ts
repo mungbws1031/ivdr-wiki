@@ -3,17 +3,25 @@ import * as THREE from "three";
 import type { QuestId, QuestState } from "../../../lib/quest";
 import { box, cone, cyl, dispose, Kit, painted, pine, plate, rb, sph, starPts, tor, tree } from "./kit";
 import { flagMesh } from "./flags";
-import { PLACES } from "./places";
+import { makeGuide, makeNpc, type Npc } from "./npc";
+import { PLACES, type PlaceId } from "./places";
 import { MARKETS, type Market } from "../../../lib/quest";
 
 /** 지도 위 자리 — z가 작을수록 뒤(먼저 가야 하는 곳이 앞) */
-export const SPOT: Record<QuestId, [number, number]> = {
+export const SPOT: Record<PlaceId, [number, number]> = {
+  info: [-2.35, -15.7],
   guild: [-2.35, -3.2], worldmap: [2.35, -6.4], market: [-2.35, -9.8], smith: [2.35, -13.2],
-  KR: [-3, -21.5], EU: [3, -25.5], US: [-3, -29.8], JP: [3, -34], CA: [-3, -38.3], AU: [3, -42.5], BR: [-3, -46.8],
+  KR: [-3, -23.6], EU: [3, -27.2], US: [-3, -31.2], JP: [3, -35], CA: [-3, -39], AU: [3, -42.9], BR: [-3, -46.8],
   harbor: [2.35, -54.6], lab: [-2.35, -58], trace: [2.35, -61.6], board: [-2.35, -65.2], library: [2.35, -68.8], gate: [0, -75],
 };
-const isMarket = (id: QuestId): id is Market => (MARKETS as string[]).includes(id);
-const front = (id: QuestId): [number, number] => { const [x, z] = SPOT[id]; return id === "gate" ? [0, z + 2.1] : [x * (isMarket(id) ? 0.55 : 0.42), z + 1.55]; };
+const isMarket = (id: PlaceId): id is Market => (MARKETS as string[]).includes(id);
+const front = (id: PlaceId): [number, number] => { const [x, z] = SPOT[id]; return id === "gate" ? [0, z + 2.1] : [x * (isMarket(id) ? 0.55 : 0.42), z + 1.55]; };
+
+/** 길잡이 토끼가 기다리는 길목 (GUIDES와 같은 id) */
+export const GUIDE_SPOT: Record<string, [number, number]> = { start: [1.05, -0.9], sea: [1.15, -17], test: [-1.15, -52.7], docs: [-1.1, -63.2] };
+const guideFront = (g: string): [number, number] => [GUIDE_SPOT[g][0] * -0.1, GUIDE_SPOT[g][1] + 0.75];
+/** 장소 NPC 자리 (장소 기준) — 용사가 서는 곳의 건물 쪽 옆 */
+const npcAt = (id: PlaceId): [number, number] => (id === "gate" ? [1.15, 1.6] : [Math.sign(SPOT[id][0]) * -0.25, 1.2]);
 
 function scenery(): Kit {
   const k = new Kit();
@@ -21,25 +29,25 @@ function scenery(): Kit {
   const land = (x: number, z: number, rx: number, rz: number, c: string) => {
     k.add(cyl(1, 0.94, 0.5, 40), "#f4e0b8", x, -0.36, z, 0, 0, 0, [rx + 0.34, 1, rz + 0.34]).add(cyl(1, 1, 0.16, 40), c, x, -0.09, z, 0, 0, 0, [rx, 1, rz]);
   };
-  land(0, -7.4, 5.1, 9.3, "#bfe0a4");
+  land(0, -8.5, 5.2, 10.5, "#bfe0a4");
   land(0, -64.6, 5.3, 13.6, "#c6e2ae");
   for (const m of MARKETS) land(SPOT[m][0] * 1.06, SPOT[m][1] - 0.4, 2.35, 2.15, PLACES[m].ground);
   // 장소 앞마당
-  for (const id of Object.keys(SPOT) as QuestId[]) if (!isMarket(id)) k.add(cyl(1, 1, 0.05, 30), PLACES[id].ground, SPOT[id][0], 0, SPOT[id][1] - 0.2, 0, 0, 0, [id === "gate" ? 3 : 1.95, 1, id === "gate" ? 2.2 : 1.8]);
+  for (const id of Object.keys(SPOT) as PlaceId[]) if (!isMarket(id)) k.add(cyl(1, 1, 0.05, 30), PLACES[id].ground, SPOT[id][0], 0, SPOT[id][1] - 0.2, 0, 0, 0, [id === "gate" ? 3 : 1.95, 1, id === "gate" ? 2.2 : 1.8]);
   // 돌길
   const stones = (z0: number, z1: number) => {
     k.add(box(1.24, 0.05, z0 - z1), "#f0dcc8", 0, 0.005, (z0 + z1) / 2);
     for (let z = z0 - 0.25, r = 0; z > z1; z -= 0.42, r++) for (let i = 0; i < 3; i++) k.add(rb(0.34, 0.32, 0.05, 0.09), ["#ffd9df", "#ffe9cf", "#e4dcf5", "#d9ecf7"][(r * 2 + i * 3) % 4], -0.4 + i * 0.4 + (r % 2 ? 0.05 : -0.05), 0.035, z, PI2);
   };
-  stones(1.2, -16.2); stones(-51.6, -73);
-  for (const id of Object.keys(SPOT) as QuestId[]) if (!isMarket(id) && id !== "gate") {
+  stones(1.2, -18.2); stones(-51.6, -73);
+  for (const id of Object.keys(SPOT) as PlaceId[]) if (!isMarket(id) && id !== "gate") {
     const [fx, fz] = front(id);
     for (let i = 1; i < 4; i++) k.add(cyl(0.2, 0.2, 0.05, 9), i % 2 ? "#ffe9cf" : "#ffd9df", fx * (0.55 + i * 0.28), 0.03, fz - i * 0.24);
   }
   // 바다 위 나무다리
   const plank = (x: number, z: number, w: number, d: number, i: number, ry = 0) => k.add(rb(w, d, 0.09, 0.03), i % 2 ? "#e0b07c" : "#eac692", x, 0.0, z, PI2, 0, ry);
   let i = 0;
-  for (let z = -16.2; z > -51.8; z -= 0.4, i++) {
+  for (let z = -18.2; z > -51.8; z -= 0.4, i++) {
     plank(0, z, 1.3, 0.35, i);
     if (i % 6 === 0) for (const s of [-1, 1]) {
       k.add(cyl(0.07, 0.07, 0.95, 8), "#a8713f", s * 0.68, -0.1, z).add(sph(0.09, 8), "#fff3de", s * 0.68, 0.4, z);
@@ -47,7 +55,7 @@ function scenery(): Kit {
   }
   for (const m of MARKETS) { const s = Math.sign(SPOT[m][0]); for (let j = 0; j < 4; j++) plank(s * (0.82 + j * 0.24), SPOT[m][1] + 1.1, 0.22, 0.95, j); }
   // 나무와 꽃, 울타리
-  for (const [x, z, s, c] of [[-4.2, -1.4, 1.1, "#8cc47a"], [4, -2.2, 1.2, "#7fb56a"], [-4.4, -6.4, 1.2, "#f7b3c8"], [4.5, -9.6, 1.1, "#8cc47a"], [-4, -13.4, 1.15, "#7fb56a"], [1.7, -1, 0.7, "#f7b3c8"], [-4.6, -61.6, 1.1, "#8cc47a"], [4.6, -58.2, 1.2, "#f7b3c8"], [-4.4, -69, 1.2, "#7fb56a"], [4.5, -65.2, 1, "#8cc47a"], [-3.6, -54.4, 1, "#f7b3c8"], [-3.5, -73.4, 1.2, "#8cc47a"], [3.6, -73.6, 1.1, "#f7b3c8"]] as const) tree(k, x, z, c, s);
+  for (const [x, z, s, c] of [[-4.2, -1.4, 1.1, "#8cc47a"], [4, -2.2, 1.2, "#7fb56a"], [-4.4, -6.4, 1.2, "#f7b3c8"], [4.5, -9.6, 1.1, "#8cc47a"], [1.7, -1, 0.7, "#f7b3c8"], [-4.6, -61.6, 1.1, "#8cc47a"], [4.6, -58.2, 1.2, "#f7b3c8"], [-4.4, -69, 1.2, "#7fb56a"], [4.5, -65.2, 1, "#8cc47a"], [-3.6, -54.4, 1, "#f7b3c8"], [-3.5, -73.4, 1.2, "#8cc47a"], [3.6, -73.6, 1.1, "#f7b3c8"]] as const) tree(k, x, z, c, s);
   pine(k, -4.9, -9.6, 1.1); pine(k, 4.8, -6, 1); pine(k, -4.9, -65.6, 1.1); pine(k, 4.9, -62.2, 1);
   for (let n = 0; n < 70; n++) {
     const a = n * 2.39996, far = n % 2, cz = far ? -64.6 : -7.4, rz = far ? 12.6 : 8.4, r = 0.55 + 0.42 * ((n * 7) % 10) / 10, x = Math.cos(a) * 4.7 * r, z = cz + Math.sin(a) * rz * r;
@@ -129,7 +137,11 @@ const INK = "#4b3b63";
 export interface World {
   setStates(s: Record<QuestId, QuestState>, current: QuestId): void;
   /** 용사를 그 장소로 걷게 한다. instant면 바로 옮긴다 */
-  go(id: QuestId, instant?: boolean): void;
+  go(id: PlaceId, instant?: boolean): void;
+  /** 길목의 길잡이에게 걸어간다 */
+  goGuide(g: string, instant?: boolean): void;
+  /** 말하고 있는 NPC (장소 id 또는 길잡이 id) */
+  setTalking(key: string | null): void;
   cheer(): void;
   /** 화면에서 UI가 가리는 만큼 비켜 보기 (px) */
   setInset(left: number, bottom: number): void;
@@ -138,7 +150,8 @@ export interface World {
 
 export function createWorld(canvas: HTMLCanvasElement, opt: {
   calm: boolean;
-  onPick: (id: QuestId) => void;
+  onPick: (id: PlaceId) => void;
+  onGuide: (g: string) => void;
   /** 매 장면 이름표 위치. null이면 숨긴다 */
   onLabels: (p: Record<string, { x: number; y: number } | null>) => void;
 }): World {
@@ -184,9 +197,9 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
   S.add(scenery().build());
 
   // 장소
-  const holders = {} as Record<QuestId, { root: THREE.Group; art: THREE.Object3D | null; mark: THREE.Mesh | null; state: QuestState | null; flag?: THREE.Mesh }>;
+  const holders = {} as Record<PlaceId, { root: THREE.Group; art: THREE.Object3D | null; mark: THREE.Mesh | null; state: QuestState | null; npc?: Npc; flag?: THREE.Mesh }>;
   const hits: THREE.Mesh[] = [];
-  for (const id of Object.keys(SPOT) as QuestId[]) {
+  for (const id of Object.keys(SPOT) as PlaceId[]) {
     const root = new THREE.Group();
     root.position.set(SPOT[id][0], 0.02, SPOT[id][1]);
     const h = PLACES[id].top;
@@ -198,6 +211,19 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
     holders[id] = { root, art: null, mark: null, state: null };
     S.add(root);
   }
+  const guides: Record<string, Npc> = {};
+  for (const [g, [x, z]] of Object.entries(GUIDE_SPOT)) {
+    const n = makeGuide();
+    n.root.position.set(x, 0.04, z);
+    n.root.rotation.y = x > 0 ? -0.45 : 0.45;
+    n.root.scale.setScalar(0.95);
+    n.pose(0, false);
+    const hit = new THREE.Mesh(box(0.95, 2, 0.9), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1; hit.userData.guide = g;
+    n.root.add(hit); hits.push(hit);
+    guides[g] = n;
+    S.add(n.root);
+  }
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 32), new THREE.MeshBasicMaterial({ color: "#ffc928" }));
   ring.rotation.x = PI2; ring.position.y = 0.07;
   S.add(ring);
@@ -208,7 +234,7 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
   S.add(hero.root);
 
   // 상태
-  let route: THREE.Vector3[] = [], speed = 4, cheerT = 0, current: QuestId = "guild", scrollZ = 0, inset = { l: 0, b: 0 }, at: QuestId = "guild", dirty = true;
+  let route: THREE.Vector3[] = [], speed = 4, cheerT = 0, current: QuestId = "guild", scrollZ = 0, inset = { l: 0, b: 0 }, at: PlaceId = "guild", atGuide: string | null = null, talking: string | null = null, dirty = true;
   const camAt = new THREE.Vector3(0, 0, 0);
   const w = { w: 1, h: 1 };
 
@@ -239,7 +265,8 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
     const r = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
     const f = ray.intersectObjects(hits)[0];
-    if (f) opt.onPick(f.object.userData.id as QuestId);
+    if (f?.object.userData.guide) opt.onGuide(f.object.userData.guide as string);
+    else if (f) opt.onPick(f.object.userData.id as PlaceId);
   };
   const wheel = (e: WheelEvent) => { e.preventDefault(); scrollZ += e.deltaY * 0.018; clampScroll(); };
   const clampScroll = () => { const z = hero.root.position.z; scrollZ = Math.min(1 - z, Math.max(-75 - z, scrollZ)); dirty = true; };
@@ -265,7 +292,7 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
       scrollZ *= Math.max(0, 1 - dt * 6);
     } else {
       // 도착하면 카메라 쪽을 살짝 돌아본다
-      const want = at === "gate" ? 0 : SPOT[at][0] > 0 ? 0.35 : -0.35;
+      const want = atGuide ? Math.sign(GUIDE_SPOT[atGuide][0]) * 0.5 : at === "gate" ? 0.3 : SPOT[at][0] > 0 ? 0.5 : -0.5;
       let d = want - hero.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       hero.root.rotation.y += d * Math.min(1, dt * 7);
     }
@@ -275,7 +302,9 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
       // 카메라
       const H = hero.root.position, narrow = cam.aspect < 0.9, dist = narrow ? 21.5 : 16.5;
       // 걷는 동안은 용사를, 도착하면 용사와 건물 사이를 본다
-      const lookX = walking ? H.x * 0.6 : SPOT[at][0] * (narrow ? 0.72 : 0.5);
+      const lookX = walking ? H.x * 0.6 : atGuide ? 0 : SPOT[at][0] * (narrow ? 0.72 : 0.5);
+      for (const [g, n] of Object.entries(guides)) if (Math.abs(GUIDE_SPOT[g][1] - camAt.z) < 18) n.pose(opt.calm ? 0 : t, talking === g && !walking);
+      for (const id of Object.keys(holders) as PlaceId[]) if (Math.abs(SPOT[id][1] - camAt.z) < 18) holders[id].npc?.pose(opt.calm ? 0 : t + SPOT[id][1], talking === id && !walking);
       const kf = opt.calm ? 1 : Math.min(1, dt * 5);
       camAt.x += (lookX - camAt.x) * kf; camAt.z += (H.z + scrollZ - 1.1 - camAt.z) * (drag?.moved ? 1 : kf); camAt.y = narrow ? 2.1 : 1.6;
       cam.position.set(camAt.x * 0.8, camAt.y + dist * 0.6, camAt.z + dist * 0.8);
@@ -295,7 +324,7 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
       }
       const out: Record<string, { x: number; y: number } | null> = {};
       cam.updateMatrixWorld();
-      for (const id of Object.keys(holders) as QuestId[]) {
+      for (const id of Object.keys(holders) as PlaceId[]) {
         const h = holders[id];
         if (h.mark) { h.mark.position.y = PLACES[id].top + 0.25 + (opt.calm ? 0 : Math.sin(t * 3 + SPOT[id][1]) * 0.09); h.mark.quaternion.copy(cam.quaternion); }
         if (h.flag && !opt.calm) h.flag.rotation.y = Math.sin(t * 2 + SPOT[id][1]) * 0.14;
@@ -312,19 +341,30 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
   layout();
   raf = requestAnimationFrame(frame);
 
-  const setMark = (id: QuestId, s: QuestState) => {
+  const setMark = (id: PlaceId, s: QuestState) => {
     const h = holders[id];
     if (h.mark) { h.root.remove(h.mark); dispose(h.mark); h.mark = null; }
-    if (s === "closed") return;
+    if (s === "closed" || id === "info") return;
     h.mark = marker(s === "done" ? "✓" : s === "open" ? "!" : "…");
     h.mark.position.set(0, PLACES[id].top + 0.25, 0);
     h.root.add(h.mark);
   };
+  const walkTo = ([x, z]: [number, number], instant: boolean, lookX: number) => {
+    const y = 0.06, P = hero.root.position;
+    dirty = true;
+    if (instant || opt.calm) { route = []; P.set(x, y, z); scrollZ = 0; if (instant) camAt.set(lookX, 1.6, z - 1.1); return; }
+    const pts = [new THREE.Vector3(x, y, z)];
+    if (Math.abs(P.z - z) > 0.3) pts.unshift(new THREE.Vector3(0, y, P.z + Math.sign(z - P.z) * Math.min(0.6, Math.abs(P.z - z) / 2)), new THREE.Vector3(0, y, z + 0.5));
+    let L = 0, prev = P.clone();
+    for (const p of pts) { L += p.distanceTo(prev); prev = p; }
+    speed = Math.max(4.2, L / 2.4);
+    route = pts;
+  };
   return {
     setStates(states, cur) {
       current = cur;
-      for (const id of Object.keys(holders) as QuestId[]) {
-        const h = holders[id], s = states[id];
+      for (const id of Object.keys(holders) as PlaceId[]) {
+        const h = holders[id], s: QuestState = id === "info" ? "open" : states[id];
         if (h.state === s) continue;
         const wasMist = h.state === "closed", mist = s === "closed";
         if (!h.art || wasMist !== mist) {
@@ -351,6 +391,13 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
             for (let i = 0; i < 9; i++) fog.glow(sph(0.42 + (i % 3) * 0.13, 10), "#f7f9ff", -1.7 + i * 0.42, 0.18, 0.55 + Math.sin(i * 2) * 0.35, 0, 0, 0, [1.2, 0.7, 0.8]);
             art.add(fog.build());
           }
+          const npc = makeNpc(id, mist ? 0.62 : 0), [nx, nz] = npcAt(id);
+          npc.root.position.set(nx, 0.03, nz);
+          npc.root.rotation.y = nx > 0 ? -0.3 : 0.3;
+          npc.root.scale.setScalar(1.05);
+          npc.pose(0, false);
+          art.add(npc.root);
+          h.npc = npc;
           h.root.add(art);
           h.art = art;
         }
@@ -360,16 +407,14 @@ export function createWorld(canvas: HTMLCanvasElement, opt: {
       dirty = true;
     },
     go(id, instant) {
-      at = id;
-      const [x, z] = front(id), y = 0.06, P = hero.root.position;
-      if (instant || opt.calm) { route = []; P.set(x, y, z); scrollZ = 0; if (instant) camAt.set(SPOT[id][0] * 0.6, 1.6, z - 1.1); dirty = true; return; }
-      const pts = [new THREE.Vector3(x, y, z)];
-      if (Math.abs(P.z - z) > 0.3) pts.unshift(new THREE.Vector3(0, y, P.z + Math.sign(z - P.z) * Math.min(0.6, Math.abs(P.z - z) / 2)), new THREE.Vector3(0, y, z + 0.5));
-      let L = 0, prev = P.clone();
-      for (const p of pts) { L += p.distanceTo(prev); prev = p; }
-      speed = Math.max(4.2, L / 2.4);
-      route = pts;
+      at = id; atGuide = null;
+      walkTo(front(id), !!instant, SPOT[id][0] * 0.6);
     },
+    goGuide(g, instant) {
+      atGuide = g;
+      walkTo(guideFront(g), !!instant, 0);
+    },
+    setTalking(key) { talking = key; dirty = true; },
     cheer() { if (!opt.calm) cheerT = 1; },
     setInset(l, b) { if (inset.l === l && inset.b === b) return; inset = { l, b }; layout(); },
     destroy() {
