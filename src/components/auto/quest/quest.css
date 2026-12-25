@@ -135,3 +135,5 @@
 .qw-lands button{border-radius:18px;border:2px solid #e2bd98}
 .qw-win{border:3px dashed var(--gold);border-radius:28px;box-shadow:0 5px 0 #3f2b22}
 @media(min-width:960px){.qw-sheet{border-radius:28px}.qw-log{border:2.5px solid #e2bd98;border-radius:28px}}
+/* 좁은 폰(360~390px)에서 레벨 글자가 목록 버튼을 덮지 않게 */
+@media(max-width:400px){.qw-top{padding-left:8px;padding-right:8px;gap:6px}.qw-top .qw-pill{padding:0 9px}.qw-hud{padding-left:9px;padding-right:9px}.qw-hud h1{font-size:16.5px}.qw-hud span{font-size:13px}.qw-hud div:first-child{gap:6px}}
