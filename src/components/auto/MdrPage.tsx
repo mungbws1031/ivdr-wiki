@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
 import { PageHeader } from "../PageHeader";
 import { AutoSteps } from "./AutoSteps";
+import { CountryBanner } from "./quest/CountryBanner";
 import { SpecField } from "./SpecField";
 import { mdrSections, fieldByPath } from "../../data/spec/fields";
 import { getAt } from "../../data/spec/validate";
@@ -56,6 +57,7 @@ export function MdrPage() {
       <main className="mx-auto" style={{ maxWidth: "var(--max-w)", padding: "var(--s-8) var(--margin) var(--s-16)" }}>
         <header className="flex flex-col" style={{ gap: "var(--s-3)", marginBottom: "var(--s-6)" }}>
           <AutoSteps current="/auto/mdr" />
+          <CountryBanner market="EU" name="유럽" />
           <h1 className="font-extrabold text-text" style={{ fontSize: "var(--t-2xl)", lineHeight: "var(--lh-tight)", marginTop: "var(--s-2)" }}>EU MDR — 소프트웨어 등급</h1>
           <p className="text-text-muted" style={{ fontSize: "var(--t-base)", maxWidth: 720 }}>
             체외진단이 아닌 의료기기 소프트웨어(앱·프로그램)의 EU 등급을 MDR Annex VIII Rule 11로 추천해요. 지금은 소프트웨어만 지원해요. 추천일 뿐이고, 확정은 담당자가 해요.

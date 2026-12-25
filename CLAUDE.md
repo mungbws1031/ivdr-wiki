@@ -60,6 +60,7 @@ npm run build       # tsc -b && vite build → dist/
 | `src/lib/roadmap.ts`, `transport/`, `market.ts`, `trace.ts` | 인증 일정, 운송·포장(PPWR), 시장성 점검, 추적성 매트릭스(REQ↔RSK↔VFY↔EVD) |
 | `src/lib/concept.ts`, `sketch.ts`, `nextActions.ts`, `difficulty.ts`, `factory.ts` | 컨셉 한 줄 추정, 개념 스케치 모델, 지금 할 일, 난이도 얼굴, 문서 공장 |
 | `src/components/auto/` | 자동작성 화면들. 단계 탭 `AutoSteps.tsx`(기획·판정·실험·문서) |
+| `src/lib/quest.ts`, `src/components/auto/quest/` | 인증 퀘스트 지도 `/auto/quest`. 퀘스트·완료 판정은 `quest.ts`, 3D 장소는 `places.ts`, 화면은 `QuestPage.tsx`. NPC 대사는 `questTalk.ts`, 안내소의 나라별 결정 방식·개정 주기·출처는 `certInfo.ts`(고치면 `CERT_CHECKED` 날짜도). 장소를 고치면 `scripts/country-art.mjs`로 나라 그림(`src/assets/country`)을 다시 만든다 |
 | `src/hooks/` | localStorage 저장소. 키 접두 `ivdr-`는 전체 백업(`lib/backup.ts`)에 자동 포함 |
 | `skills/` | 부서 스킬 7개(`ivdr-*`) + 가상 심사관 5인 패널(`mfds-review-panel`, 실제 식약처 아님) |
 | `reviews/` | 사용성 점검 기록 |

@@ -28,6 +28,7 @@ const ResultsPage = lazy(() => import("./components/auto/ResultsPage").then((m) 
 const FactoryPage = lazy(() => import("./components/auto/FactoryPage").then((m) => ({ default: m.FactoryPage })));
 const PlanPage = lazy(() => import("./components/auto/PlanPage").then((m) => ({ default: m.PlanPage })));
 const MdrPage = lazy(() => import("./components/auto/MdrPage").then((m) => ({ default: m.MdrPage })));
+const QuestPage = lazy(() => import("./components/auto/quest/QuestPage").then((m) => ({ default: m.QuestPage })));
 const TransportPage = lazy(() => import("./components/auto/TransportPage").then((m) => ({ default: m.TransportPage })));
 
 function RouteFallback() {
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/schedule" element={<SchedulePlanner />} />
           {/* 자동작성: 제품 스펙 */}
           <Route path="/auto" element={<SpecPage />} />
+          <Route path="/auto/quest" element={<QuestPage />} />
           <Route path="/auto/start" element={<StartPage />} />
           <Route path="/auto/market" element={<MarketPage />} />
           <Route path="/auto/trace" element={<TracePage />} />

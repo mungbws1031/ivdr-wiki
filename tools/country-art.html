@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>나라 그림 만들기 (개발용)</title><canvas id="c"></canvas>
+<script type="module">
+import { renderPostcard } from "/src/components/auto/quest/world.ts";
+window.shot = (id, w, h) => { const c = document.createElement("canvas"); renderPostcard(c, id, w, h); return c.toDataURL("image/webp", 0.86); };
+window.ready = true;
+</script>
