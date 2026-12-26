@@ -402,6 +402,14 @@ export const mdrSections: FieldSection[] = [
   },
 ];
 
+/** 1차 포장 — 진행률·미입력 목록에는 넣지 않는다. 입력 화면(/auto/packaging)은 다음 단계에서 만든다. */
+export const packagingFields: FieldDef[] = [
+  { path: "packaging.sealedPouch", label: "밀봉한 파우치에 들어 있나요?", kind: "tri", options: YES_NO_TRI, optional: true, usedBy: ["packaging-validation"] },
+  { path: "packaging.porousSide", label: "파우치에 공기가 통하는 면이 있나요?", help: "종이·부직포 면이 있으면 '예', 알루미늄·필름만 쓰면 '아니오'예요.", kind: "tri", options: YES_NO_TRI, optional: true, usedBy: ["packaging-validation"] },
+  { path: "packaging.transparentSide", label: "파우치에 속이 보이는 투명한 면이 있나요?", kind: "tri", options: YES_NO_TRI, optional: true, usedBy: ["packaging-validation"] },
+  { path: "packaging.moistureSensitive", label: "습기에 약한 제품인가요?", help: "건조제를 넣는 스트립이 대표적이에요.", kind: "tri", options: YES_NO_TRI, optional: true, usedBy: ["packaging-validation"] },
+];
+
 export const planFields: FieldDef[] = [
   { path: "plan.startDate", label: "개발 시작일", kind: "text", optional: true, usedBy: ["conformity-route-plan"], help: "YYYY-MM-DD" },
   { path: "plan.launchDate", label: "목표 판매일", kind: "text", optional: true, usedBy: ["conformity-route-plan"], help: "YYYY-MM-DD" },
@@ -437,5 +445,5 @@ export const allSpecFields: FieldDef[] = specSections.flatMap((s) => s.fields);
 export const transportFields: FieldDef[] = transportSections.flatMap((s) => s.fields);
 /** 가져오기 검증·경로 조회용 — 운송 필드까지 전부. */
 export const mdrFields: FieldDef[] = mdrSections.flatMap((s) => s.fields);
-export const everySpecField: FieldDef[] = [...allSpecFields, ...transportFields, ...planFields, ...marketFields, ...mdrFields];
+export const everySpecField: FieldDef[] = [...allSpecFields, ...transportFields, ...packagingFields, ...planFields, ...marketFields, ...mdrFields];
 export const fieldByPath = (path: string): FieldDef | undefined => everySpecField.find((f) => f.path === path);

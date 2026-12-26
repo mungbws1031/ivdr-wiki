@@ -32,7 +32,7 @@ IVDR 문서 공장의 **3F 생산** 부서다. 담당 분야는 공정·포장·
 | 멸균 밸리데이션 | `sterilization-validation` | 해당 시 | ISO 11135, ISO 11137 |
 | 기기 마스터 기록 (DMR) | `dmr` | 필수 | ISO 13485 4.2.3 |
 | 기기 이력 기록 (DHR/배치기록) | `dhr` | 필수 | ISO 13485 7.5.1 |
-| 포장·멸균배리어 밸리데이션 (ISO 11607) | `packaging-validation` | 해당 시 | ISO 11607-1, ISO 11607-2 |
+| 포장 밸리데이션 (멸균 제품은 ISO 11607) | `packaging-validation` | 해당 시 | ISO 13485 7.5.11, IVDR Annex I §7, ISO 11607-1, ISO 11607-2 |
 | 취급·보관·포장·배송 관리 | `product-preservation` | 필수 | ISO 13485 7.5.11 |
 | 운송(수송) 밸리데이션 (ISTA 3A) | `transport-validation` | 해당 시 | ISTA 3A |
 

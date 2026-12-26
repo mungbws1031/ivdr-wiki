@@ -63,7 +63,7 @@ describe("evaluateDocSet", () => {
     );
   });
   it("예시 스펙: 불필요한 문서", () => {
-    ["sw-validation", "cybersecurity", "sterilization-validation", "packaging-validation", "ssp", "psur", "biocompatibility", "cs-compliance", "eurl-batch-verification", "cdx-consultation"].forEach((id) =>
+    ["sw-validation", "cybersecurity", "sterilization-validation", "ssp", "psur", "biocompatibility", "cs-compliance", "eurl-batch-verification", "cdx-consultation"].forEach((id) =>
       expect(st(id), id).toBe("excluded"),
     );
   });

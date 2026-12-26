@@ -164,6 +164,13 @@ export interface ProductSpec {
     primaryPlastic: Maybe<boolean>; // 1차 포장(파우치)에 플라스틱이 들어가는지
     outerMaterial: Maybe<OuterMaterial>;
   };
+  /** 1차 포장(파우치) — 포장 밸리데이션 판정에 쓴다. 분류(specHash)에는 영향 없음. */
+  packaging: {
+    sealedPouch: Maybe<boolean>;
+    porousSide: Maybe<boolean>; // 종이·부직포처럼 공기가 통하는 면
+    transparentSide: Maybe<boolean>; // 밀봉 부위가 보이는 투명한 면
+    moistureSensitive: Maybe<boolean>;
+  };
   meta: {
     updatedAt: string | null;
   };

@@ -301,7 +301,7 @@ export const docTree: DocGroup[] = [
         prerequisites: [P("doc", "사양·도면·BOM·작업지시"), P("data", "라벨·검사 기준")] },
       { id: "dhr", title: "기기 이력 기록 (DHR/배치기록)", refs: ["ISO 13485 7.5.1"], stationId: 5, requirement: "required",
         prerequisites: [P("data", "생산·검사·릴리스 기록"), P("doc", "배치 추적 구조")] },
-      { id: "packaging-validation", title: "포장·멸균배리어 밸리데이션 (ISO 11607)", refs: ["ISO 11607-1", "ISO 11607-2"], stationId: 5, requirement: "ifApplicable", note: "멸균 기기에만 해당해요. 멸균 밸리데이션과는 별개예요.",
+      { id: "packaging-validation", title: "포장 밸리데이션 (멸균 제품은 ISO 11607)", refs: ["ISO 13485 7.5.11", "IVDR Annex I §7", "ISO 11607-1", "ISO 11607-2"], stationId: 5, requirement: "ifApplicable", note: "포장이 유효기간 동안 제품과 표시를 지키는지 확인해요. 멸균 기기는 ISO 11607이 필수이고, 멸균 밸리데이션과는 별개예요.",
         prerequisites: [P("test", "밀봉·무결성·노화 시험"), P("data", "포장 사양·공정 파라미터"), P("doc", "운송 시뮬레이션")] },
       { id: "product-preservation", title: "취급·보관·포장·배송 관리", refs: ["ISO 13485 7.5.11"], stationId: 5, requirement: "required",
         prerequisites: [P("doc", "보관·취급 조건"), P("data", "콜드체인·유효기간 관리"), P("other", "배송 검증")] },
@@ -902,7 +902,7 @@ export const docRationale: Record<string, string> = {
   cybersecurity:
     "연결·소프트웨어 기기에서는 사이버 위협이 곧 환자 안전·데이터 위험이에요. 보안 설계·검증을 문서로 남겨 위협으로 인한 위해와 정보 유출을 막아요.",
   "packaging-validation":
-    "멸균 기기는 사용 시점까지 무균이 유지돼야 해요. 멸균배리어(포장)가 유통·노화 후에도 온전함을 입증해 감염 위험을 막아요.",
+    "포장이 풀리거나 습기가 들어가면 시약 성능이 떨어져 오진단으로 이어질 수 있어요. 멸균 기기는 사용 시점까지 무균도 유지돼야 해요. 그래서 유효기간 끝까지 포장이 온전함을 입증해요.",
   "qms-software-validation":
     "QMS를 돌리는 소프트웨어가 오작동하면 품질기록·추적성이 통째로 흔들려요. 쓰기 전에 의도대로 동작하는지 검증해 시스템 신뢰성을 갖춰요.",
   "product-preservation":
@@ -1159,7 +1159,7 @@ export const docKnowledge: Record<string, string[]> = {
   "eurl-batch-verification": ["Class D EURL 검증 적용 범위", "시료·문서 제출 절차", "EURL 미지정 영역의 전환 규정"],
   "cdx-consultation": ["CDx 정의·해당 여부", "Art.48(5) 협의 절차", "의약품-진단 연계 임상 근거"],
   cybersecurity: ["MDCG 2019-16 보안 요구", "위협 모델링·자산 식별", "보안 위험과 ISO 14971 연계", "시판 후 보안 업데이트 관리"],
-  "packaging-validation": ["ISO 11607-1(설계) vs -2(공정)", "밀봉 강도·무결성 시험", "노화·운송 시뮬레이션"],
+  "packaging-validation": ["ISO 11607은 멸균 제품용 — -1(설계) vs -2(공정)", "포장 소재에 맞는 밀봉 강도·누설 시험", "유효기간 끝의 포장 성능"],
   "qms-software-validation": ["4.1.6 QMS SW 밸리데이션 요구", "위험 기반 범위 설정", "변경·업그레이드 시 재밸리데이션"],
   "product-preservation": ["보관·취급 조건 정의", "콜드체인·모니터링", "배송 포장·검증"],
   "transport-validation": ["최악 조건 운송 경로·계절 온도 프로파일 정의", "ISTA 3A 시험 시퀀스(진동·낙하·압력)", "콜드체인 온도 모니터링·수용 기준", "운송 후 성능·안정성 재확인 방법"],

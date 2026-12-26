@@ -57,7 +57,7 @@ npm run build       # tsc -b && vite build → dist/
 | `src/lib/gspr.ts`, `drafts/` | GSPR 1차 판정, 작동 원리·라벨·IFU·위해요인 표 등 초안 토큰 |
 | `src/lib/tokens.ts`, `evidence.ts`, `impact.ts` | `{{auto.key}}` 채움, 근거 원장·가정 표시, 변경 영향 |
 | `src/lib/planner/`, `results.ts` | 실험계획(CLSI EP 등)·표본수, 결과 입력 |
-| `src/lib/roadmap.ts`, `transport/`, `market.ts`, `trace.ts` | 인증 일정, 운송·포장(PPWR), 시장성 점검, 추적성 매트릭스(REQ↔RSK↔VFY↔EVD) |
+| `src/lib/roadmap.ts`, `packaging/`, `transport/`, `market.ts`, `trace.ts` | 인증 일정, 포장 밸리데이션 판정, 운송·포장(PPWR), 시장성 점검, 추적성 매트릭스(REQ↔RSK↔VFY↔EVD) |
 | `src/lib/concept.ts`, `sketch.ts`, `nextActions.ts`, `difficulty.ts`, `factory.ts` | 컨셉 한 줄 추정, 개념 스케치 모델, 지금 할 일, 난이도 얼굴, 문서 공장 |
 | `src/components/auto/` | 자동작성 화면들. 단계 탭 `AutoSteps.tsx`(기획·판정·실험·문서) |
 | `src/lib/quest.ts`, `src/components/auto/quest/` | 인증 퀘스트 지도 `/auto/quest`. 퀘스트·완료 판정은 `quest.ts`, 3D 장소는 `places.ts`, 화면은 `QuestPage.tsx`. NPC 대사는 `questTalk.ts`, 안내소의 나라별 결정 방식·개정 주기·출처는 `certInfo.ts`(고치면 `CERT_CHECKED` 날짜도). 장소를 고치면 `scripts/country-art.mjs`로 나라 그림(`src/assets/country`)을 다시 만든다 |

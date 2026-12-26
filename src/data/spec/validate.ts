@@ -44,6 +44,7 @@ export function emptySpec(): ProductSpec {
       destinations: null, modes: null, lengthCm: null, widthCm: null, heightCm: null, grossWeightKg: null,
       kitsPerShipper: null, liquidReagent: null, dangerousGoods: null, primaryPlastic: null, outerMaterial: null,
     },
+    packaging: { sealedPouch: null, porousSide: null, transparentSide: null, moistureSensitive: null },
     meta: { updatedAt: null },
   };
 }
@@ -222,10 +223,10 @@ function stableStringify(v: unknown): string {
   return `{${Object.keys(o).filter((k) => k !== "meta").sort().map((k) => `${JSON.stringify(k)}:${stableStringify(o[k])}`).join(",")}}`;
 }
 
-/** 분류 확정의 변경 감지용. 운송·시장성 정보는 클래스에 영향이 없어 뺀다. */
+/** 분류 확정의 변경 감지용. 운송·포장·시장성 정보는 클래스에 영향이 없어 뺀다. */
 export function specHash(s: ProductSpec): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { transport: _transport, market: _market, mdr: _mdr, ...rest } = s;
+  const { transport: _transport, packaging: _packaging, market: _market, mdr: _mdr, ...rest } = s;
   const str = stableStringify(rest);
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {

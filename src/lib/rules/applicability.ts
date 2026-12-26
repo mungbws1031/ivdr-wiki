@@ -57,7 +57,10 @@ export const APPLICABILITY_RULES: Record<string, Rule> = {
   },
   cybersecurity: triRule("software.hasApp", (s) => s.software.hasApp, "앱·연결 기능이 있어 사이버보안 문서(MDCG 2019-16)가 사실상 꼭 필요해요.", "연결 기능이 없는 제품이에요.", "앱·소프트웨어를 함께 주는지 정하면 판단해요."),
   "sterilization-validation": triRule("sterile", (s) => s.sterile, "멸균 제품이에요.", "비멸균 제품이에요.", "멸균 여부를 정하면 판단해요."),
-  "packaging-validation": triRule("sterile", (s) => s.sterile, "멸균 배리어 포장 검증(ISO 11607)이 필요해요.", "비멸균 제품이라 멸균 배리어 포장 검증은 대상이 아니에요. 일반 포장 보호는 운송 밸리데이션에서 다뤄요.", "멸균 여부를 정하면 판단해요."),
+  "packaging-validation": (s) =>
+    s.sterile === null ? unknown("멸균 여부를 정하면 판단해요.", "sterile")
+    : s.sterile ? v("required", "멸균 배리어 포장 검증(ISO 11607)이 필요해요.", "sterile")
+    : v("recommended", "비멸균 제품도 유통·보관 중에 포장이 제품을 지키는지 보여 줘야 해요(IVDR Annex I §7, ISO 13485 7.5.11). ISO 11607은 멸균 제품용이라 적합하다고 쓰지 마세요.", "sterile"),
   biocompatibility: (s) => {
     if (s.specimen === null) return unknown("검체 채취 방식을 정하면 판단해요.", "specimen");
     if (s.specimen === "capillary-blood" || s.specimen === "swab")
