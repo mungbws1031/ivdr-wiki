@@ -87,8 +87,8 @@ export const specSections: FieldSection[] = [
     title: "제품 이름 · 만든 곳",
     desc: "모든 문서의 머리말, 라벨, 적합성 선언서(DoC)에 들어가요.",
     fields: [
-      { path: "identity.productName", label: "제품명", kind: "text", placeholder: "예: Surearly LH 배란 테스트", usedBy: ["intended-purpose", "device-description", "labelling-spec", "ifu", "declaration-of-conformity"] },
-      { path: "identity.model", label: "모델 / 카탈로그 번호", kind: "text", placeholder: "예: SE-LH-01", usedBy: ["device-description", "labelling-spec", "declaration-of-conformity"] },
+      { path: "identity.productName", label: "제품명", kind: "text", placeholder: "예: 샘플 LH 배란 테스트", usedBy: ["intended-purpose", "device-description", "labelling-spec", "ifu", "declaration-of-conformity"] },
+      { path: "identity.model", label: "모델 / 카탈로그 번호", kind: "text", placeholder: "예: EX-LH-01", usedBy: ["device-description", "labelling-spec", "declaration-of-conformity"] },
       { path: "identity.manufacturerName", label: "제조자 (만드는 회사)", kind: "text", usedBy: ["labelling-spec", "ifu", "declaration-of-conformity"] },
       { path: "identity.manufacturerCountry", label: "제조국", kind: "text", placeholder: "예: 대한민국", usedBy: ["declaration-of-conformity", "authorised-rep-mandate"] },
       { path: "identity.manufacturerIsEU", label: "EU 안에 있는 회사인가요?", help: "EU 밖 회사라면 EU 대리인(Authorised Representative)이 있어야 해요.", kind: "tri", options: YES_NO_TRI, usedBy: ["authorised-rep-mandate", "labelling-spec"] },

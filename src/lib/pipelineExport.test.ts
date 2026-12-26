@@ -21,7 +21,7 @@ describe("sug-doc-pipeline 내보내기", () => {
     const st = JSON.parse(zip.file(states[0])!.asText());
     expect(st).toMatchObject({ current_phase: 1, current_step: "S5", latest_version: "v1.0" });
     expect(Array.isArray(st.pending)).toBe(true);
-    expect(files.some((f) => /pipeline\/IFU_Surearly_LH_[^/]+\/IFU_Surearly_LH_[^/]+_v1\.0_20261029\.docx$/.test(f))).toBe(true);
+    expect(files.some((f) => /pipeline\/IFU_샘플_LH_[^/]+\/IFU_샘플_LH_[^/]+_v1\.0_20261029\.docx$/.test(f))).toBe(true);
     const input = JSON.parse(zip.file(files.find((f) => f.endsWith("input.json"))!)!.asText());
     expect(input.notes.join()).toContain("TPP");
   });

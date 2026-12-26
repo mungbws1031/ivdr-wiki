@@ -52,7 +52,7 @@ export function emptySpec(): ProductSpec {
 export function exampleSpec(): ProductSpec {
   const s = emptySpec();
   s.identity = {
-    productName: "Surearly LH 배란 테스트 (예시)", model: "SE-LH-01", manufacturerName: "(예시) 제조사",
+    productName: "샘플 LH 배란 테스트 (예시)", model: "EX-LH-01", manufacturerName: "(예시) 제조사",
     manufacturerCountry: "대한민국", manufacturerIsEU: false, basicUdiDi: null,
   };
   s.productType = "reagent-kit";

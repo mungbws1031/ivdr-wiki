@@ -9,7 +9,7 @@ describe("tokens", () => {
   it("예시 스펙으로 의도된 목적 문서가 채워진다", () => {
     const doc = fillDoc(resolveDoc("intended-purpose")!, buildTokenContext(exampleSpec()));
     const all = doc.sections.map((s) => s.placeholder).join("\n");
-    expect(all).toContain("Surearly LH 배란 테스트");
+    expect(all).toContain("샘플 LH 배란 테스트");
     expect(all).toContain("소변");
     expect(all).not.toMatch(/\{\{auto\./);
   });
